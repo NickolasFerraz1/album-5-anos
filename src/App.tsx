@@ -13,6 +13,8 @@ export default function App() {
   const open = useAlbum((s) => s.open)
   const editMode = useAlbum((s) => s.editMode)
   const title = useAlbum((s) => s.album.settings.title)
+  const me = useAlbum((s) => s.me)
+  const bowUntied = useAlbum((s) => s.album.bow_untied_at)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const st = useAlbum.getState()
 
@@ -54,9 +56,11 @@ export default function App() {
             <Icon name="edit" /> Editar
           </button>
         )}
-        <button onClick={() => setSettingsOpen(true)} aria-label="Personalizar" className="icon-btn">
-          <Icon name="settings" />
-        </button>
+        {(me?.role === 'owner' || bowUntied) && (
+          <button onClick={() => setSettingsOpen(true)} aria-label="Personalizar" className="icon-btn">
+            <Icon name="settings" />
+          </button>
+        )}
       </header>
       <main className="app-main">
         <Book />
