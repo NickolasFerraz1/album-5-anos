@@ -71,7 +71,7 @@ export function Welcome() {
         <h2>{s.welcomeTitle}</h2>
         <p>{s.welcomeMessage}</p>
         <button className="primary" onClick={() => setWelcome(false)}>
-          Abrir o álbum
+          Continuar
         </button>
       </div>
     </div>
@@ -139,24 +139,33 @@ export function Settings({ onClose }: { onClose: () => void }) {
             Mensagem <textarea rows={3} {...f('specialMessage')} />
           </label>
         </section>
-        <section>
-          <h4>Mensagem de boas-vindas (aparece quando ela desamarrar o laço)</h4>
-          <label>
-            Título <input {...f('welcomeTitle')} />
-          </label>
-          <label>
-            Mensagem <textarea rows={4} {...f('welcomeMessage')} />
-          </label>
-          <div className="row">
-            <button onClick={() => st.setWelcome(true)}>Ver mensagem</button>
-            {me?.role === 'owner' && bowUntied && (
-              <button onClick={() => confirm('Amarrar o laço de novo?') && st.resetBow()}>Amarrar o laço de novo</button>
-            )}
-          </div>
-          {me?.role === 'owner' && (
-            <p className="muted">{bowUntied ? `Ela desamarrou o laço em ${new Date(bowUntied).toLocaleString('pt-BR')}.` : 'O laço ainda está amarrado.'}</p>
-          )}
-        </section>
+        {me?.role === 'owner' ? (
+          <section>
+            <h4>Mensagem de boas-vindas (só você vê esta parte; ela recebe a mensagem ao desamarrar o laço)</h4>
+            <label>
+              Título <input {...f('welcomeTitle')} />
+            </label>
+            <label>
+              Mensagem <textarea rows={4} {...f('welcomeMessage')} />
+            </label>
+            <div className="row">
+              <button onClick={() => st.setWelcome(true)}>Ver mensagem</button>
+              {bowUntied && <button onClick={() => confirm('Amarrar o laço de novo?') && st.resetBow()}>Amarrar o laço de novo</button>}
+            </div>
+            <p className="muted">
+              {bowUntied ? `Ela desamarrou o laço em ${new Date(bowUntied).toLocaleString('pt-BR')}.` : 'O laço ainda está amarrado.'}
+            </p>
+          </section>
+        ) : (
+          bowUntied && (
+            <section>
+              <h4>Mensagem</h4>
+              <div className="row">
+                <button onClick={() => st.setWelcome(true)}>Rever a mensagem</button>
+              </div>
+            </section>
+          )
+        )}
         <div className="row end">
           <button onClick={() => st.logout()}>
             <Icon name="logout" size={16} /> Sair

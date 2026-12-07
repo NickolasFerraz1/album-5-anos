@@ -10,6 +10,8 @@ type Anim = { kind: 'next' | 'prev' | 'open' | 'close'; to: number } | null
 type Item = Page | typeof SPECIAL
 
 const DURATION = 750
+/** abrir/fechar a capa é mais lento e solene */
+const COVER_DURATION = 1400
 
 function useStageSize(ref: RefObject<HTMLDivElement | null>) {
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -32,7 +34,6 @@ export function Book() {
   const editMode = useAlbum((s) => s.editMode)
   const album = useAlbum((s) => s.album)
   const me = useAlbum((s) => s.me)
-  const welcomeOpen = useAlbum((s) => s.welcomeOpen)
   const { setOpen, setPageIndex, untieBow, setWelcome, select } = useAlbum.getState()
   const [anim, setAnim] = useState<Anim>(null)
   const [previewUntied, setPreviewUntied] = useState(false)
@@ -68,13 +69,6 @@ export function Book() {
     setPageIndex(anim.to)
     setAnim(null)
   }
-
-  // abre sozinho depois de fechar a mensagem de boas-vindas
-  const wasWelcome = useRef(welcomeOpen)
-  useEffect(() => {
-    if (wasWelcome.current && !welcomeOpen && !useAlbum.getState().open) setAnim({ kind: 'open', to: 0 })
-    wasWelcome.current = welcomeOpen
-  }, [welcomeOpen])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -113,7 +107,9 @@ export function Book() {
           onUntied={() => {
             if (me?.role === 'partner') void untieBow()
             else setPreviewUntied(true)
-            setWelcome(true)
+            // laço solto -> o livro abre -> a mensagem surge no meio da abertura
+            setAnim({ kind: 'open', to: 0 })
+            setTimeout(() => setWelcome(true), COVER_DURATION * 0.55)
           }}
         />
       )}
@@ -182,7 +178,7 @@ export function Book() {
       {pw > 0 && (
         <div
           className={`book ${spread ? 'is-spread' : 'is-single'} ${closedShift ? 'closed-shift' : ''}`}
-          style={{ ['--pw' as string]: `${pw}px`, ['--dur' as string]: `${DURATION}ms` }}
+          style={{ ['--pw' as string]: `${pw}px`, ['--dur' as string]: `${anim?.kind === 'open' || anim?.kind === 'close' ? COVER_DURATION : DURATION}ms` }}
         >
           {spread ? (
             <>

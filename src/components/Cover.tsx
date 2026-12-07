@@ -37,7 +37,7 @@ export function Bow({ onUntied, preview }: { onUntied: () => void; preview: bool
       onClick={() => {
         if (untying) return
         setUntying(true)
-        setTimeout(onUntied, 1700)
+        setTimeout(onUntied, 1900)
       }}
     >
       <div className="ribbon ribbon-v top" />
