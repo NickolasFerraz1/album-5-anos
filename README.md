@@ -10,13 +10,17 @@
 - Primeira página especial com contador de tempo juntos e uma mensagem.
 - Animação 3D de virar página. Página dupla no computador e celular deitado, página única no celular em pé.
 - Até 4 fotos por página. Cada foto nova é sugerida numa posição simétrica e depois pode ser arrastada, girada e redimensionada.
-- Assistente de simetria: guias rosa que encaixam no centro, nas margens, no alinhamento e no espelho das outras fotos, e ângulos que encaixam (0°, 45°, 90°, espelhado). O botão **✨ Organizar** redistribui a página.
+- Assistente de simetria: guias rosa que encaixam no centro, nas margens, no alinhamento e no espelho das outras fotos, e ângulos que encaixam (0°, 45°, 90°, espelhado). O botão **Organizar** redistribui a página.
 - Fotos e textos nunca se sobrepõem e não saem da página.
+- **Adesivos** em SVG (corações, estrelas, flores, laço, anel, palavras como "te amo" e a data de vocês), com cor, espelhar e tamanho proporcional. Podem ficar por cima das fotos, mas não cobrem textos.
 - Formatos de foto: foto com borda, arredondada, quadrada, círculo, coração e polaroid. Opções de fita adesiva, data e legenda.
 - Textos e legendas com 11 fontes, tamanho, cor, negrito, itálico e alinhamento. Um texto que passaria do espaço (da caixa ou da largura da foto) é bloqueado.
-- Páginas novas são liberadas sozinhas: quando as duas páginas abertas no fim têm algum conteúdo, nasce um novo par. Também dá para inserir uma folha em branco no meio (**➕ Folha aqui**) e remover folhas vazias.
+- Páginas novas são liberadas sozinhas: quando as duas páginas abertas no fim têm algum conteúdo, nasce um novo par. Também dá para inserir uma folha em branco no meio (**Folha aqui**) e remover folhas vazias.
 - Cor das folhas para o álbum todo (preta por padrão) e cor própria por página, que é mantida mesmo quando a cor geral muda.
 - Fotos comprimidas no navegador antes do envio (WebP, lado maior com 1800px).
+- Toque numa foto para ver em tela cheia, com zoom (pinça, toque duplo ou roda do mouse) e deslize para passar as fotos.
+- **Novidades**: ao abrir, uma faixa avisa o que o outro adicionou desde a sua última visita, e as páginas com novidade ganham um marcador. Com os dois online, aparece um aviso na hora.
+- **Cópia de segurança** (engrenagem): baixa um .zip com todas as fotos, os dados do álbum (album.json) e uma página album.html que abre sem internet.
 
 ## Configuração (uma vez só)
 
@@ -61,7 +65,7 @@ O plano grátis pausa o projeto após 7 dias sem uso. O workflow `.github/workfl
 ### 4. Celular
 
 - **iPhone (Safari):** abra o link, toque em Compartilhar e depois em **Adicionar à Tela de Início**.
-- **Android (Chrome):** abra o link, toque no menu ⋮ e depois em **Instalar app**.
+- **Android (Chrome):** abra o link, toque no menu de três pontos e depois em **Instalar app**.
 
 ## Rodar no seu computador (opcional)
 

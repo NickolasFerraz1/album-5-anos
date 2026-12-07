@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { downloadBlob, exportBackup } from '../lib/backup'
 import type { AlbumSettings } from '../lib/types'
 import { backend, summarize, useAlbum } from '../store'
 import { Heart, Icon } from './Icon'
@@ -166,6 +167,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
             </section>
           )
         )}
+        <BackupSection />
         <div className="row end">
           <button onClick={() => st.logout()}>
             <Icon name="logout" size={16} /> Sair
@@ -184,6 +186,38 @@ export function Settings({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </div>
+  )
+}
+
+function BackupSection() {
+  const [progress, setProgress] = useState<string | null>(null)
+  const run = async () => {
+    setProgress('Preparando…')
+    try {
+      const blob = await exportBackup(backend, ({ done, total }) => setProgress(total ? `Baixando fotos ${done}/${total}…` : 'Preparando…'))
+      const day = new Date().toLocaleDateString('sv-SE') // AAAA-MM-DD
+      downloadBlob(blob, `album-${day}.zip`)
+      const mb = blob.size / 1024 / 1024
+      useAlbum.getState().toast(`Cópia salva (${mb < 1 ? '<1' : mb.toFixed(0)} MB)`)
+    } catch (e) {
+      useAlbum.getState().toast(`Não deu para gerar a cópia: ${e instanceof Error ? e.message : e}`, 'error')
+    } finally {
+      setProgress(null)
+    }
+  }
+  return (
+    <section>
+      <h4>Cópia de segurança</h4>
+      <p className="muted">
+        Baixa um .zip com todas as fotos, legendas e textos, e uma página (album.html) que abre sem internet. Com muitas fotos,
+        prefira fazer pelo computador.
+      </p>
+      <div className="row">
+        <button onClick={run} disabled={!!progress}>
+          <Icon name="download" size={16} /> {progress ?? 'Baixar cópia (.zip)'}
+        </button>
+      </div>
+    </section>
   )
 }
 
