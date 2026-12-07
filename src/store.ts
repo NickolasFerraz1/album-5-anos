@@ -53,6 +53,8 @@ interface State {
   busy: string | null
   toasts: Toast[]
   welcomeOpen: boolean
+  /** foto aberta em tela cheia */
+  lightboxId: string | null
   /** páginas de conteúdo visíveis agora (definido pelo Book) */
   visibleIds: string[]
 }
@@ -72,6 +74,7 @@ interface Actions {
   setPageIndex(i: number): void
   setDragging(id: string | null): void
   setWelcome(v: boolean): void
+  setLightbox(id: string | null): void
   setVisible(ids: string[]): void
   addPhotos(pageId: string, files: File[]): Promise<void>
   addText(pageId: string): Promise<void>
@@ -128,6 +131,7 @@ export const useAlbum = create<State & Actions>()((set, get) => {
     busy: null,
     toasts: [],
     welcomeOpen: false,
+    lightboxId: null,
     visibleIds: [],
 
     async init() {
@@ -223,6 +227,7 @@ export const useAlbum = create<State & Actions>()((set, get) => {
     setPageIndex: (i) => set({ pageIndex: Math.max(0, Math.min(i, get().pages.length)), selectedId: null }),
     setDragging: (id) => set({ draggingId: id }),
     setWelcome: (v) => set({ welcomeOpen: v }),
+    setLightbox: (id) => set({ lightboxId: id }),
     setVisible: (ids) => {
       const s = get()
       if (ids.join() === s.visibleIds.join()) return

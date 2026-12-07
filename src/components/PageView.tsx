@@ -54,6 +54,8 @@ function PageContent({ page, interactive }: { page: Page; interactive: boolean }
   const select = useAlbum((s) => s.select)
   const setActivePage = useAlbum((s) => s.setActivePage)
   const [guides, setGuides] = useState<Guide[]>([])
+  const setLightbox = useAlbum((s) => s.setLightbox)
+  const tap = useRef<{ x: number; y: number } | null>(null)
   const ref = useRef<HTMLDivElement>(null)
 
   const elements = Object.values(all)
@@ -83,7 +85,17 @@ function PageContent({ page, interactive }: { page: Page; interactive: boolean }
             onGuides={setGuides}
           />
         ) : (
-          <div key={el.id} className="element" style={boxStyle(el)}>
+          <div
+            key={el.id}
+            className={`element ${interactive && el.kind === 'photo' ? 'zoomable' : ''}`}
+            style={boxStyle(el)}
+            onPointerDown={(e) => (tap.current = { x: e.clientX, y: e.clientY })}
+            onClick={(e) => {
+              const t = tap.current
+              if (!interactive || el.kind !== 'photo' || !t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8) return
+              setLightbox(el.id)
+            }}
+          >
             {el.kind === 'photo' ? <PhotoView el={el} url={urls[el.props.path]} /> : <TextView el={el} />}
           </div>
         ),

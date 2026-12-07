@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Book } from './components/Book'
 import { EditToolbar } from './components/EditToolbar'
 import { Inspector } from './components/Inspector'
+import { Lightbox } from './components/Lightbox'
 import { Login, Settings, Toasts, Welcome } from './components/Panels'
 import { preloadFonts } from './lib/text'
 import { backend, useAlbum } from './store'
@@ -68,6 +69,7 @@ export default function App() {
       </main>
       {editMode && open && <EditToolbar />}
       {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
+      <Lightbox />
       <Welcome />
       <Toasts />
     </div>

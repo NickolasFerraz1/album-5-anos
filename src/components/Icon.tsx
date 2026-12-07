@@ -27,6 +27,7 @@ const PATHS: Record<string, string> = {
   shapeCircle: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
   shapeHeart: 'M12 20s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 5.8-8 11-8 11z',
   shapePolaroid: 'M5 3h14v18H5z M7 5h10v10H7z',
+  close: 'M6 6l12 12 M18 6L6 18',
   logout: 'M15 4h4v16h-4 M10 8l-4 4 4 4 M6 12h11',
 }
 
