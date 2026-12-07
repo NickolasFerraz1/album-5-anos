@@ -1,0 +1,224 @@
+import { useState } from 'react'
+import { isValidPlacement, toBox } from '../lib/geometry'
+import { FONTS, INK_SWATCHES, inkFor, textFits } from '../lib/text'
+import type { Caption, PhotoElement, PhotoProps, Shape, TextElement, TextStyle } from '../lib/types'
+import { resizePhotoToFit, useAlbum } from '../store'
+import { captionArea } from './ElementViews'
+
+const SHAPES: { id: Shape; label: string; icon: string }[] = [
+  { id: 'rect', label: 'Foto', icon: '▭' },
+  { id: 'rounded', label: 'Arredondada', icon: '▢' },
+  { id: 'square', label: 'Quadrada', icon: '■' },
+  { id: 'circle', label: 'Círculo', icon: '●' },
+  { id: 'heart', label: 'Coração', icon: '♥' },
+  { id: 'polaroid', label: 'Polaroid', icon: '🖼' },
+]
+
+export function Inspector() {
+  const selectedId = useAlbum((s) => s.selectedId)
+  const el = useAlbum((s) => (s.selectedId ? s.elements[s.selectedId] : null))
+  if (!selectedId || !el) return null
+  return (
+    <aside className="inspector" key={el.id}>
+      {el.kind === 'photo' ? <PhotoInspector el={el} /> : <TextInspector el={el} />}
+    </aside>
+  )
+}
+
+function useShake() {
+  const [shake, setShake] = useState(0)
+  return { shake, bump: () => setShake((n) => n + 1) }
+}
+
+function PhotoInspector({ el }: { el: PhotoElement }) {
+  const st = useAlbum.getState()
+  const elements = useAlbum((s) => s.elements)
+  const ink = useAlbum((s) => {
+    const bg = s.pages.find((p) => p.id === el.page_id)?.bg_color ?? s.album.settings.pageColor
+    return inkFor(bg, s.album.settings.inkColor)
+  })
+  const others = Object.values(elements).filter((o) => o.page_id === el.page_id && o.id !== el.id)
+  const { shake, bump } = useShake()
+  const [warn, setWarn] = useState<string | null>(null)
+
+  /** troca props que mudam o tamanho (formato/legenda/data): encolhe se precisar */
+  const changeLayout = (props: PhotoProps) => {
+    const box = resizePhotoToFit(el, props, others)
+    if (!box) {
+      setWarn('Não cabe nesse espaço. Afaste os outros itens ou diminua a foto.')
+      return bump()
+    }
+    setWarn(box.w < el.w - 1e-6 ? 'A foto foi reduzida um pouco para caber.' : null)
+    void st.commit(el.id, { ...box, props })
+  }
+
+  const setCaption = (caption: Caption) => {
+    const next = { ...el, props: { ...el.props, caption } }
+    const area = captionArea(next)
+    if (!textFits(caption.text, caption, area.w, area.h)) {
+      setWarn('O texto passou do tamanho da foto. Diminua a fonte ou o texto.')
+      return bump()
+    }
+    setWarn(null)
+    st.commitSoon(el.id, { props: next.props })
+  }
+
+  const rotate = (deg: number) => {
+    const cand = { ...toBox(el), rotation: deg }
+    if (isValidPlacement(cand, others.map(toBox))) void st.commit(el.id, { rotation: deg, props: { ...el.props, auto: false } })
+    else bump()
+  }
+
+  const p = el.props
+  return (
+    <div className={`insp ${shake ? 'shake-' + (shake % 2) : ''}`}>
+      <h3>Foto</h3>
+      <div className="field">
+        <label>Formato</label>
+        <div className="seg">
+          {SHAPES.map((s) => (
+            <button key={s.id} className={p.shape === s.id ? 'on' : ''} title={s.label} onClick={() => changeLayout({ ...p, shape: s.id })}>
+              <span>{s.icon}</span>
+              <small>{s.label}</small>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="field">
+        <label>Direção</label>
+        <div className="row">
+          <button onClick={() => rotate(el.rotation - 5)}>↺ 5°</button>
+          <button onClick={() => rotate(0)}>Reta</button>
+          <button onClick={() => rotate(90)}>Vertical</button>
+          <button onClick={() => rotate(el.rotation + 5)}>↻ 5°</button>
+          <span className="muted">{Math.round(el.rotation)}°</span>
+        </div>
+      </div>
+      <div className="field row">
+        <label className="check">
+          <input type="checkbox" checked={p.tape} onChange={(e) => void st.commit(el.id, { props: { ...p, tape: e.target.checked } })} />
+          Fita adesiva
+        </label>
+      </div>
+      <div className="field">
+        <label>Data</label>
+        <div className="row">
+          <input type="date" value={p.date ?? ''} onChange={(e) => changeLayout({ ...p, date: e.target.value || null })} />
+          {p.date && <button onClick={() => changeLayout({ ...p, date: null })}>Tirar</button>}
+        </div>
+      </div>
+      <div className="field">
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={!!p.caption}
+            onChange={(e) =>
+              changeLayout({
+                ...p,
+                caption: e.target.checked
+                  ? { font: 'Caveat', size: 4.2, bold: false, italic: false, align: 'center', color: p.shape === 'polaroid' ? '#2a2a2a' : ink, text: '' }
+                  : null,
+              })
+            }
+          />
+          Legenda
+        </label>
+        {p.caption && (
+          <>
+            <textarea
+              rows={2}
+              placeholder="Escreva sobre esse momento…"
+              value={p.caption.text}
+              onChange={(e) => setCaption({ ...p.caption!, text: e.target.value })}
+            />
+            <StyleControls style={p.caption} onChange={(s) => setCaption({ ...p.caption!, ...s })} />
+          </>
+        )}
+      </div>
+      {warn && <div className="warn">{warn}</div>}
+      <button className="danger" onClick={() => confirm('Remover esta foto?') && st.removeElement(el.id)}>
+        Remover foto
+      </button>
+    </div>
+  )
+}
+
+function TextInspector({ el }: { el: TextElement }) {
+  const st = useAlbum.getState()
+  const { shake, bump } = useShake()
+  const [warn, setWarn] = useState<string | null>(null)
+
+  const update = (props: TextElement['props']) => {
+    if (!textFits(props.text, props, el.w, el.h)) {
+      setWarn('Não cabe na caixa. Aumente a caixa (canto ⤡) ou diminua a fonte.')
+      return bump()
+    }
+    setWarn(null)
+    st.commitSoon(el.id, { props })
+  }
+
+  return (
+    <div className={`insp ${shake ? 'shake-' + (shake % 2) : ''}`}>
+      <h3>Texto</h3>
+      <textarea rows={3} autoFocus placeholder="Escreva aqui…" value={el.props.text} onChange={(e) => update({ ...el.props, text: e.target.value })} />
+      <StyleControls style={el.props} onChange={(s) => update({ ...el.props, ...s })} />
+      <div className="field">
+        <label>Direção</label>
+        <div className="row">
+          <button onClick={() => st.commit(el.id, { rotation: 0 })}>Reta</button>
+          <span className="muted">{Math.round(el.rotation)}° (gire pelo ⟳)</span>
+        </div>
+      </div>
+      {warn && <div className="warn">{warn}</div>}
+      <button className="danger" onClick={() => st.removeElement(el.id)}>
+        Remover texto
+      </button>
+    </div>
+  )
+}
+
+function StyleControls({ style, onChange }: { style: TextStyle; onChange: (s: Partial<TextStyle>) => void }) {
+  return (
+    <div className="style-controls">
+      <div className="field">
+        <label>Fonte</label>
+        <select value={style.font} onChange={(e) => onChange({ font: e.target.value })} style={{ fontFamily: `'${style.font}'` }}>
+          {FONTS.map((f) => (
+            <option key={f.family} value={f.family} style={{ fontFamily: `'${f.family}'` }}>
+              {f.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field">
+        <label>Tamanho</label>
+        <input type="range" min={2} max={14} step={0.2} value={style.size} onChange={(e) => onChange({ size: Number(e.target.value) })} />
+      </div>
+      <div className="field">
+        <label>Estilo</label>
+        <div className="row">
+          <button className={style.bold ? 'on' : ''} onClick={() => onChange({ bold: !style.bold })}>
+            <b>N</b>
+          </button>
+          <button className={style.italic ? 'on' : ''} onClick={() => onChange({ italic: !style.italic })}>
+            <i>I</i>
+          </button>
+          {(['left', 'center', 'right'] as const).map((a) => (
+            <button key={a} className={style.align === a ? 'on' : ''} onClick={() => onChange({ align: a })}>
+              {a === 'left' ? '⯇' : a === 'center' ? '≡' : '⯈'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="field">
+        <label>Cor</label>
+        <div className="row swatches">
+          {INK_SWATCHES.map((c) => (
+            <button key={c} className={`swatch ${style.color === c ? 'on' : ''}`} style={{ background: c }} onClick={() => onChange({ color: c })} />
+          ))}
+          <input type="color" value={style.color} onChange={(e) => onChange({ color: e.target.value })} />
+        </div>
+      </div>
+    </div>
+  )
+}

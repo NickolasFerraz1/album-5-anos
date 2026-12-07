@@ -1,0 +1,191 @@
+import { useState, type FormEvent } from 'react'
+import type { AlbumSettings } from '../lib/types'
+import { backend, useAlbum } from '../store'
+
+export function Login() {
+  const login = useAlbum((s) => s.login)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [err, setErr] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    setErr(null)
+    setLoading(true)
+    try {
+      await login(email.trim(), password)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="login">
+      <form onSubmit={submit} className="login-card">
+        <div className="login-heart">♥</div>
+        <h1>Nosso Álbum</h1>
+        <p>Só para nós dois.</p>
+        {backend.demo ? (
+          <p className="muted">Modo demonstração: os dados ficam só neste navegador.</p>
+        ) : (
+          <>
+            <input type="email" autoComplete="email" placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input
+              type="password"
+              autoComplete="current-password"
+              placeholder="Senha"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </>
+        )}
+        {err && <div className="warn">{err}</div>}
+        <button className="primary" disabled={loading}>
+          {loading ? 'Entrando…' : 'Entrar'}
+        </button>
+      </form>
+    </div>
+  )
+}
+
+export function Welcome() {
+  const open = useAlbum((s) => s.welcomeOpen)
+  const s = useAlbum((st) => st.album.settings)
+  const setWelcome = useAlbum((st) => st.setWelcome)
+  if (!open) return null
+  return (
+    <div className="modal-bg welcome-bg">
+      <div className="hearts" aria-hidden>
+        {Array.from({ length: 18 }, (_, i) => (
+          <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 6) * 0.35}s`, fontSize: `${14 + ((i * 7) % 18)}px` }}>
+            ♥
+          </span>
+        ))}
+      </div>
+      <div className="welcome-card">
+        <h2>{s.welcomeTitle}</h2>
+        <p>{s.welcomeMessage}</p>
+        <button className="primary" onClick={() => setWelcome(false)}>
+          Abrir o álbum
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export function Settings({ onClose }: { onClose: () => void }) {
+  const settings = useAlbum((s) => s.album.settings)
+  const me = useAlbum((s) => s.me)
+  const bowUntied = useAlbum((s) => s.album.bow_untied_at)
+  const st = useAlbum.getState()
+  const [draft, setDraft] = useState<AlbumSettings>(settings)
+  const f = <K extends keyof AlbumSettings>(k: K) => ({
+    value: draft[k],
+    onChange: (e: { target: { value: string } }) => setDraft({ ...draft, [k]: e.target.value }),
+  })
+
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="settings" onClick={(e) => e.stopPropagation()}>
+        <h2>Personalizar álbum</h2>
+        <section>
+          <h4>Capa</h4>
+          <label>
+            Título <input {...f('title')} />
+          </label>
+          <label>
+            Subtítulo <input {...f('subtitle')} />
+          </label>
+          <label>
+            Início do namoro <input type="date" {...f('startDate')} />
+          </label>
+          <div className="colors">
+            <label>
+              Cor da capa <input type="color" {...f('coverColor')} />
+            </label>
+            <label>
+              Cor do laço <input type="color" {...f('ribbonColor')} />
+            </label>
+          </div>
+        </section>
+        <section>
+          <h4>Folhas</h4>
+          <div className="colors">
+            <label>
+              Cor das folhas <input type="color" {...f('pageColor')} />
+            </label>
+            <label>
+              Cor da escrita <input type="color" {...f('inkColor')} />
+            </label>
+          </div>
+          <div className="row">
+            <button onClick={() => setDraft({ ...draft, pageColor: '#151515', inkColor: '#f4ede1' })}>Folhas pretas</button>
+            <button onClick={() => setDraft({ ...draft, pageColor: '#f6f0e4', inkColor: '#2b2420' })}>Folhas creme</button>
+            <button onClick={() => setDraft({ ...draft, pageColor: '#ffffff', inkColor: '#222222' })}>Folhas brancas</button>
+          </div>
+          <p className="muted">Páginas com cor própria (🎨 no modo edição) continuam com a cor delas.</p>
+        </section>
+        <section>
+          <h4>Primeira página</h4>
+          <label>
+            Título do contador <input {...f('specialTitle')} />
+          </label>
+          <label>
+            Mensagem <textarea rows={3} {...f('specialMessage')} />
+          </label>
+        </section>
+        <section>
+          <h4>Mensagem de boas-vindas (aparece quando ela desamarrar o laço)</h4>
+          <label>
+            Título <input {...f('welcomeTitle')} />
+          </label>
+          <label>
+            Mensagem <textarea rows={4} {...f('welcomeMessage')} />
+          </label>
+          <div className="row">
+            <button onClick={() => st.setWelcome(true)}>Ver mensagem</button>
+            {me?.role === 'owner' && bowUntied && (
+              <button onClick={() => confirm('Amarrar o laço de novo?') && st.resetBow()}>Amarrar o laço de novo</button>
+            )}
+          </div>
+          {me?.role === 'owner' && (
+            <p className="muted">{bowUntied ? `Ela desamarrou o laço em ${new Date(bowUntied).toLocaleString('pt-BR')}.` : 'O laço ainda está amarrado.'}</p>
+          )}
+        </section>
+        <div className="row end">
+          <button onClick={() => st.logout()}>Sair</button>
+          <span className="spacer" />
+          <button onClick={onClose}>Cancelar</button>
+          <button
+            className="primary"
+            onClick={() => {
+              void st.updateSettings(draft)
+              onClose()
+            }}
+          >
+            Salvar
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export function Toasts() {
+  const toasts = useAlbum((s) => s.toasts)
+  const busy = useAlbum((s) => s.busy)
+  return (
+    <div className="toasts">
+      {busy && <div className="toast">{busy}</div>}
+      {toasts.map((t) => (
+        <div key={t.id} className={`toast ${t.kind}`}>
+          {t.msg}
+        </div>
+      ))}
+    </div>
+  )
+}
