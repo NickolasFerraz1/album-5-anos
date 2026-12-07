@@ -1,0 +1,70 @@
+import { useEffect, useState } from 'react'
+import { Book } from './components/Book'
+import { EditToolbar } from './components/EditToolbar'
+import { Inspector } from './components/Inspector'
+import { Login, Settings, Toasts, Welcome } from './components/Panels'
+import { preloadFonts } from './lib/text'
+import { backend, useAlbum } from './store'
+
+export default function App() {
+  const status = useAlbum((s) => s.status)
+  const error = useAlbum((s) => s.error)
+  const open = useAlbum((s) => s.open)
+  const editMode = useAlbum((s) => s.editMode)
+  const title = useAlbum((s) => s.album.settings.title)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const st = useAlbum.getState()
+
+  useEffect(() => {
+    void preloadFonts()
+    void useAlbum.getState().init()
+  }, [])
+
+  useEffect(() => {
+    document.title = title
+  }, [title])
+
+  if (status === 'loading') return <div className="splash">♥</div>
+  if (status === 'login') return <Login />
+  if (status === 'no-member')
+    return (
+      <div className="splash-msg">
+        <p>Esta conta não faz parte do álbum.</p>
+        <button onClick={() => st.logout()}>Sair</button>
+      </div>
+    )
+  if (status === 'error')
+    return (
+      <div className="splash-msg">
+        <p>Não consegui carregar o álbum.</p>
+        <p className="muted">{error}</p>
+        <button onClick={() => location.reload()}>Tentar de novo</button>
+      </div>
+    )
+
+  return (
+    <div className={`app ${editMode ? 'is-editing' : ''}`}>
+      <header className="topbar">
+        <span className="brand">♥ {title}</span>
+        {backend.demo && <span className="demo-badge">demonstração</span>}
+        <span className="spacer" />
+        {open && !editMode && (
+          <button onClick={() => st.setEditMode(true)} className="primary">
+            ✏️ Editar
+          </button>
+        )}
+        <button onClick={() => setSettingsOpen(true)} aria-label="Personalizar">
+          ⚙️
+        </button>
+      </header>
+      <main className="app-main">
+        <Book />
+        {editMode && <Inspector />}
+      </main>
+      {editMode && open && <EditToolbar />}
+      {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
+      <Welcome />
+      <Toasts />
+    </div>
+  )
+}
