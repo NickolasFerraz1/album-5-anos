@@ -63,6 +63,14 @@ alter table public.album    enable row level security;
 alter table public.pages    enable row level security;
 alter table public.elements enable row level security;
 
+-- Permissões explícitas (projetos novos podem vir sem "Grant API access to new tables automatically").
+-- Quem não é membro continua sem ver nada por causa do RLS acima.
+grant usage on schema public to authenticated;
+revoke all on public.members, public.album, public.pages, public.elements from anon;
+grant select on public.members to authenticated;
+grant select, insert, update, delete on public.album, public.pages, public.elements to authenticated;
+grant execute on function public.is_member() to authenticated;
+
 drop policy if exists members_read on public.members;
 create policy members_read on public.members for select to authenticated using (public.is_member());
 
