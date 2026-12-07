@@ -167,6 +167,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
             </section>
           )
         )}
+        <PasswordSection />
         <BackupSection />
         <div className="row end">
           <button onClick={() => st.logout()}>
@@ -186,6 +187,69 @@ export function Settings({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </div>
+  )
+}
+
+function PasswordSection() {
+  const [open, setOpen] = useState(false)
+  const [cur, setCur] = useState('')
+  const [next, setNext] = useState('')
+  const [again, setAgain] = useState('')
+  const [err, setErr] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (next.length < 8) return setErr('A nova senha precisa ter pelo menos 8 caracteres')
+    if (next !== again) return setErr('As duas senhas novas não são iguais')
+    setErr(null)
+    setSaving(true)
+    try {
+      await backend.changePassword(cur, next)
+      useAlbum.getState().toast('Senha trocada')
+      setOpen(false)
+      setCur('')
+      setNext('')
+      setAgain('')
+    } catch (e2) {
+      setErr(e2 instanceof Error ? e2.message : String(e2))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section>
+      <h4>Sua senha</h4>
+      {!open ? (
+        <div className="row">
+          <button onClick={() => setOpen(true)}>
+            <Icon name="key" size={16} /> Trocar senha
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="password-form">
+          <label>
+            Senha atual <input type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} required />
+          </label>
+          <label>
+            Nova senha <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} required />
+          </label>
+          <label>
+            Repita a nova senha <input type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} required />
+          </label>
+          {err && <div className="warn">{err}</div>}
+          <div className="row">
+            <button type="button" onClick={() => setOpen(false)}>
+              Cancelar
+            </button>
+            <button className="primary" disabled={saving}>
+              {saving ? 'Trocando…' : 'Salvar nova senha'}
+            </button>
+          </div>
+        </form>
+      )}
+    </section>
   )
 }
 

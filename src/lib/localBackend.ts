@@ -53,6 +53,11 @@ export class LocalBackend implements Backend {
     localStorage.setItem('demo-logged', '1')
   }
 
+  async changePassword() {
+    // modo demonstração: não há senha de verdade
+    await new Promise((r) => setTimeout(r, 400))
+  }
+
   async signOut() {
     localStorage.removeItem('demo-logged')
   }

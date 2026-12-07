@@ -34,6 +34,22 @@ export class SupabaseBackend implements Backend {
     if (error) throw new Error(error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos' : error.message)
   }
 
+  async changePassword(current: string, next: string) {
+    const { data } = await this.sb.auth.getUser()
+    const email = data.user?.email
+    if (!email) throw new Error('Sessão expirada. Saia e entre de novo.')
+    // confere a senha atual antes (evita troca por alguém com o celular desbloqueado)
+    const check1 = await this.sb.auth.signInWithPassword({ email, password: current })
+    if (check1.error) throw new Error(check1.error.message === 'Invalid login credentials' ? 'A senha atual está errada' : check1.error.message)
+    const { error } = await this.sb.auth.updateUser({ password: next })
+    if (!error) return
+    const m = error.message.toLowerCase()
+    if (m.includes('different')) throw new Error('A nova senha precisa ser diferente da atual')
+    if (m.includes('weak') || m.includes('at least') || m.includes('characters')) throw new Error('Senha fraca: use pelo menos 8 caracteres, misturando letras e números')
+    if (m.includes('reauthentication') || m.includes('nonce')) throw new Error('Por segurança, saia, entre de novo e tente outra vez')
+    throw new Error(error.message)
+  }
+
   async signOut() {
     await this.sb.auth.signOut()
   }
