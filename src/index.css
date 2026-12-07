@@ -280,8 +280,8 @@ input[type='range'] {
 .leaf.turn-right {
   animation-name: turnRight;
 }
-.leaf.unturn-left {
-  animation-name: unturnLeft;
+.leaf.turn-right.fade-out {
+  animation-name: turnRightFade;
 }
 @keyframes turnLeft {
   from {
@@ -312,17 +312,17 @@ input[type='range'] {
     transform: rotateY(180deg);
   }
 }
-@keyframes unturnLeft {
+@keyframes turnRightFade {
   0% {
-    transform: rotateY(-180deg);
-    opacity: 0;
+    transform: rotateY(0deg);
+    opacity: 1;
   }
-  40% {
+  60% {
     opacity: 1;
   }
   100% {
-    transform: rotateY(0deg);
-    opacity: 1;
+    transform: rotateY(180deg);
+    opacity: 0;
   }
 }
 .face {

@@ -71,8 +71,8 @@ export function Book() {
       if (anim.kind === 'close') setOpen(false)
       setPageIndex(anim.to)
     })
-    // ...e só no quadro seguinte tira a folha: assim nunca aparece a página antiga por um instante (iPhone)
-    requestAnimationFrame(() => setAnim(null))
+    // ...e só depois que ela foi desenhada tira a folha (o Safari do iPhone pinta a troca com atraso)
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => setAnim(null), 60)))
   }
 
   useEffect(() => {
@@ -154,14 +154,15 @@ export function Book() {
       single = render(0, 'single')
       leaf = { side: 'right', cls: 'turn-left fade-out', front: cover, back: blankBack }
     } else if (anim.kind === 'close') {
-      single = render(0, 'single')
-      leaf = { side: 'right', cls: 'unturn-left', front: cover, back: blankBack }
+      // a página de baixo já é o destino; a folha atual sai virando para a direita (nada troca no fim)
+      single = cover
+      leaf = { side: 'left', cls: 'turn-right fade-out', front: render(0, 'single'), back: blankBack }
     } else if (anim.kind === 'next') {
       single = render(anim.to, 'single')
       leaf = { side: 'right', cls: 'turn-left fade-out', front: render(cur, 'single'), back: blankBack }
     } else {
-      single = render(cur, 'single')
-      leaf = { side: 'right', cls: 'unturn-left', front: render(anim.to, 'single'), back: blankBack }
+      single = render(anim.to, 'single')
+      leaf = { side: 'left', cls: 'turn-right fade-out', front: render(cur, 'single'), back: blankBack }
     }
   }
 
