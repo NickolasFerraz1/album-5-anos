@@ -2,9 +2,10 @@ import { uid } from './lib/date'
 import { create } from 'zustand'
 import type { Backend, Change } from './lib/backend'
 import { trailingPagesNeeded } from './lib/backend'
-import { isValidPlacement, MAX_PHOTOS, photoHeight, toBox } from './lib/geometry'
+import { isValidPlacement, MAX_PHOTOS, obstaclesFor, photoHeight } from './lib/geometry'
 import { compressImage } from './lib/image'
-import { arrangePhotos, suggestPhoto, suggestTextBox } from './lib/layouts'
+import { arrangePhotos, suggestPhoto, suggestStickerBox, suggestTextBox } from './lib/layouts'
+import { DEFAULT_STICKER_COLOR, stickerAspect } from './lib/stickers'
 import { LocalBackend } from './lib/localBackend'
 import { SupabaseBackend } from './lib/supabaseBackend'
 import { defaultTextStyle, inkFor } from './lib/text'
@@ -18,6 +19,7 @@ import {
   type Page,
   type PhotoElement,
   type PhotoProps,
+  type StickerElement,
   type TextElement,
 } from './lib/types'
 
@@ -83,6 +85,7 @@ interface Actions {
   setVisible(ids: string[]): void
   addPhotos(pageId: string, files: File[]): Promise<void>
   addText(pageId: string): Promise<void>
+  addSticker(pageId: string, name: string): Promise<void>
   /** só local (durante arrasto) */
   patchLocal(id: string, patch: ElementPatch): void
   /** local + salva */
@@ -355,6 +358,29 @@ export const useAlbum = create<State & Actions>()((set, get) => {
       }
     },
 
+    async addSticker(pageId, name) {
+      const onPage = Object.values(get().elements).filter((e) => e.page_id === pageId)
+      const box = suggestStickerBox(onPage, stickerAspect(name))
+      if (!box) return get().toast('Não tem espaço livre para um adesivo nessa página', 'error')
+      const z = Math.max(10, ...onPage.map((e) => e.z + 1))
+      const el: StickerElement = {
+        id: uid(),
+        page_id: pageId,
+        kind: 'sticker',
+        ...box,
+        ...authorship(),
+        z,
+        props: { name, color: DEFAULT_STICKER_COLOR },
+      }
+      set({ elements: { ...get().elements, [el.id]: el }, selectedId: el.id })
+      try {
+        const pages = await backend.insertElement(el)
+        set({ pages: sortPages(pages) })
+      } catch (e) {
+        fail(e)
+      }
+    },
+
     patchLocal(id, patch) {
       const el = get().elements[id]
       if (!el) return
@@ -493,7 +519,7 @@ export const useAlbum = create<State & Actions>()((set, get) => {
 
 /** Revalida o tamanho da foto após trocar formato/legenda: encolhe até caber; null se não couber. */
 export function resizePhotoToFit(el: PhotoElement, props: PhotoProps, others: AlbumElement[]) {
-  const boxes = others.map(toBox)
+  const boxes = obstaclesFor('photo', others)
   for (let w = el.w; w > 0.12; w -= 0.02) {
     const cand = { x: el.x, y: el.y, w, h: photoHeight(w, props), rotation: el.rotation }
     if (isValidPlacement(cand, boxes)) return cand

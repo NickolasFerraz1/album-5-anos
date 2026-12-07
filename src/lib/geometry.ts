@@ -177,6 +177,18 @@ export function snapWidth(w: number, others: { kind: string; w: number }[], kind
   return w
 }
 
+/**
+ * Quem pode encostar em quem: adesivo pode ficar por cima da foto (como num scrapbook),
+ * mas nunca cobre texto nem outro adesivo. Foto e texto continuam sem se sobrepor.
+ */
+export function blocks(a: string, b: string): boolean {
+  return !((a === 'sticker' && b === 'photo') || (a === 'photo' && b === 'sticker'))
+}
+
+export function obstaclesFor(kind: string, others: AlbumElement[]): Box[] {
+  return others.filter((o) => blocks(kind, o.kind)).map(toBox)
+}
+
 export function toBox(e: AlbumElement): Box {
   return { x: e.x, y: e.y, w: e.w, h: e.h, rotation: e.rotation }
 }

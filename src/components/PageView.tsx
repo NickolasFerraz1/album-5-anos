@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent as RPointerEvent, type RefObject } from 'react'
 import {
   isValidPlacement,
+  obstaclesFor,
   PAGE_H,
   photoHeight,
   snapMove,
@@ -13,7 +14,7 @@ import {
 import { inkFor, textFits } from '../lib/text'
 import type { AlbumElement, Page } from '../lib/types'
 import { SPECIAL, useAlbum } from '../store'
-import { PhotoView, TextView } from './ElementViews'
+import { ElementView } from './ElementViews'
 import { SpecialPage } from './SpecialPage'
 import { Icon } from './Icon'
 
@@ -88,7 +89,7 @@ function PageContent({ page, interactive }: { page: Page; interactive: boolean }
         ) : (
           <div
             key={el.id}
-            className={`element ${interactive && el.kind === 'photo' ? 'zoomable' : ''} ${news.includes(el.id) ? 'is-new' : ''}`}
+            className={`element ${el.kind === 'sticker' ? 'sticker-el' : ''} ${interactive && el.kind === 'photo' ? 'zoomable' : ''} ${news.includes(el.id) ? 'is-new' : ''}`}
             style={boxStyle(el)}
             onPointerDown={(e) => (tap.current = { x: e.clientX, y: e.clientY })}
             onClick={(e) => {
@@ -97,7 +98,7 @@ function PageContent({ page, interactive }: { page: Page; interactive: boolean }
               setLightbox(el.id)
             }}
           >
-            {el.kind === 'photo' ? <PhotoView el={el} url={urls[el.props.path]} /> : <TextView el={el} />}
+            <ElementView el={el} url={el.kind === 'photo' ? urls[el.props.path] : undefined} />
           </div>
         ),
       )}
@@ -177,7 +178,7 @@ function EditableElement({
     const dy = (e.clientY - d.sy) / pw
     if (!d.moved && Math.hypot(dx, dy) * pw < 3) return
     d.moved = true
-    const others = siblings.map(toBox)
+    const others = obstaclesFor(el.kind, siblings)
     const s = d.start
     let cand: Box = toBox(s)
     let guides: Guide[] = []
@@ -205,6 +206,13 @@ function EditableElement({
           const k = (lx * hw + ly * hh) / (hw * hw + hh * hh)
           const w = snapWidth(Math.max(0.14, s.w * k), siblings, 'photo')
           cand = { ...cand, w, h: photoHeight(w, s.props) }
+        } else if (s.kind === 'sticker') {
+          // proporcional: segue a projeção do ponteiro na diagonal
+          const hw = s.w / 2
+          const hh = s.h / 2
+          const k = (lx * hw + ly * hh) / (hw * hw + hh * hh)
+          const w = Math.min(0.6, Math.max(0.07, s.w * k))
+          cand = { ...cand, w, h: (w * s.h) / s.w }
         } else {
           const w = Math.max(0.12, 2 * Math.abs(lx))
           const h = Math.max(0.05, 2 * Math.abs(ly))
@@ -246,14 +254,14 @@ function EditableElement({
 
   return (
     <div
-      className={`element editable ${selected ? 'selected' : ''} ${invalid ? 'invalid' : ''}`}
+      className={`element editable ${el.kind === 'sticker' ? 'sticker-el' : ''} ${selected ? 'selected' : ''} ${invalid ? 'invalid' : ''}`}
       style={boxStyle({ ...el, z: selected ? 50 : el.z })}
       onPointerDown={begin('move')}
       onPointerMove={move}
       onPointerUp={end}
       onPointerCancel={end}
     >
-      {el.kind === 'photo' ? <PhotoView el={el} url={url} /> : <TextView el={el} placeholder />}
+      <ElementView el={el} url={url} placeholder />
       {selected && (
         <>
           <div className="handle handle-rotate" onPointerDown={begin('rotate')} title="Girar">

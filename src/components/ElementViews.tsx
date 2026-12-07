@@ -2,7 +2,8 @@ import type { CSSProperties } from 'react'
 import { captionStrip, framePad } from '../lib/geometry'
 import { formatDateBR } from '../lib/date'
 import { fontCss } from '../lib/text'
-import type { PhotoElement, TextElement } from '../lib/types'
+import { StickerSvg } from '../lib/stickers'
+import type { AlbumElement, PhotoElement, StickerElement, TextElement } from '../lib/types'
 
 const cq = (v: number) => `${v * 100}cqw`
 
@@ -78,4 +79,14 @@ export function TextView({ el, placeholder }: { el: TextElement; placeholder?: b
       {empty && placeholder ? <span className="placeholder">Escreva aqui…</span> : el.props.text}
     </div>
   )
+}
+
+export function StickerView({ el }: { el: StickerElement }) {
+  return <StickerSvg {...el.props} />
+}
+
+export function ElementView({ el, url, placeholder }: { el: AlbumElement; url?: string; placeholder?: boolean }) {
+  if (el.kind === 'photo') return <PhotoView el={el} url={url} />
+  if (el.kind === 'text') return <TextView el={el} placeholder={placeholder} />
+  return <StickerView el={el} />
 }

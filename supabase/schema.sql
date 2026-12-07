@@ -35,11 +35,11 @@ create table if not exists public.pages (
 );
 create index if not exists pages_position_idx on public.pages (position);
 
--- ---------- Elementos (fotos e textos) ----------
+-- ---------- Elementos (fotos, textos e adesivos) ----------
 create table if not exists public.elements (
   id         uuid primary key default gen_random_uuid(),
   page_id    uuid not null references public.pages(id) on delete cascade,
-  kind       text not null check (kind in ('photo', 'text')),
+  kind       text not null constraint elements_kind_check check (kind in ('photo', 'text', 'sticker')),
   x          real not null,
   y          real not null,
   w          real not null,
@@ -52,6 +52,9 @@ create table if not exists public.elements (
   updated_by uuid default auth.uid() -- quem criou (não muda nos updates)
 );
 alter table public.elements add column if not exists created_at timestamptz not null default now();
+-- reexecutável: garante que a regra de tipos inclui 'sticker' mesmo em bancos criados antes
+alter table public.elements drop constraint if exists elements_kind_check;
+alter table public.elements add constraint elements_kind_check check (kind in ('photo', 'text', 'sticker'));
 create index if not exists elements_page_idx on public.elements (page_id);
 
 -- ---------- RLS: só membros leem/escrevem ----------
