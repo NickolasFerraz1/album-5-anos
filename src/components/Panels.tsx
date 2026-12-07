@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { AlbumSettings } from '../lib/types'
 import { backend, useAlbum } from '../store'
+import { Heart, Icon } from './Icon'
 
 export function Login() {
   const login = useAlbum((s) => s.login)
@@ -25,7 +26,7 @@ export function Login() {
   return (
     <div className="login">
       <form onSubmit={submit} className="login-card">
-        <div className="login-heart">♥</div>
+        <div className="login-heart"><Heart /></div>
         <h1>Nosso Álbum</h1>
         <p>Só para nós dois.</p>
         {backend.demo ? (
@@ -62,7 +63,7 @@ export function Welcome() {
       <div className="hearts" aria-hidden>
         {Array.from({ length: 18 }, (_, i) => (
           <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 6) * 0.35}s`, fontSize: `${14 + ((i * 7) % 18)}px` }}>
-            ♥
+            <Heart />
           </span>
         ))}
       </div>
@@ -127,7 +128,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
             <button onClick={() => setDraft({ ...draft, pageColor: '#f6f0e4', inkColor: '#2b2420' })}>Folhas creme</button>
             <button onClick={() => setDraft({ ...draft, pageColor: '#ffffff', inkColor: '#222222' })}>Folhas brancas</button>
           </div>
-          <p className="muted">Páginas com cor própria (🎨 no modo edição) continuam com a cor delas.</p>
+          <p className="muted">Páginas com cor própria (botão de paleta no modo edição) continuam com a cor delas.</p>
         </section>
         <section>
           <h4>Primeira página</h4>
@@ -157,7 +158,9 @@ export function Settings({ onClose }: { onClose: () => void }) {
           )}
         </section>
         <div className="row end">
-          <button onClick={() => st.logout()}>Sair</button>
+          <button onClick={() => st.logout()}>
+            <Icon name="logout" size={16} /> Sair
+          </button>
           <span className="spacer" />
           <button onClick={onClose}>Cancelar</button>
           <button

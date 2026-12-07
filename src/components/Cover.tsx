@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { formatDateBR } from '../lib/date'
 import { useAlbum } from '../store'
+import { Heart } from './Icon'
 
 export function Cover({ onOpen, withBow }: { onOpen?: () => void; withBow?: boolean }) {
   const s = useAlbum((st) => st.album.settings)
@@ -13,10 +14,10 @@ export function Cover({ onOpen, withBow }: { onOpen?: () => void; withBow?: bool
         <div className="cover-corner bl" />
         <div className="cover-corner br" />
         <div className="cover-content">
-          <div className="cover-heart">♥</div>
+          <div className="cover-heart"><Heart /></div>
           <h1 className="cover-title">{s.title}</h1>
           <div className="cover-subtitle">{s.subtitle}</div>
-          <div className="cover-date">desde {formatDateBR(s.startDate).replaceAll('/', ' · ')}</div>
+          <div className="cover-date">{formatDateBR(s.startDate).replaceAll('/', ' · ')}</div>
         </div>
       </div>
       {!withBow && onOpen && <div className="cover-hint">toque para abrir</div>}
@@ -71,7 +72,7 @@ export function Bow({ onUntied, preview }: { onUntied: () => void; preview: bool
           <rect x="88" y="64" width="24" height="28" rx="8" fill="url(#rb)" opacity=".6" />
         </g>
       </svg>
-      {!untying && <div className="bow-hint">{preview ? 'toque no laço (prévia)' : 'puxe o laço ♥'}</div>}
+      {!untying && <div className="bow-hint">{preview ? 'toque no laço (prévia)' : 'puxe o laço'}</div>}
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { uid } from './date'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Backend, Change, Snapshot } from './backend'
 import { DEFAULT_SETTINGS, type Album, type AlbumElement, type ElementPatch, type Member, type Page } from './types'
@@ -117,7 +118,7 @@ export class SupabaseBackend implements Backend {
   }
 
   async uploadPhoto(blob: Blob, ext: string) {
-    const path = `${crypto.randomUUID()}.${ext}`
+    const path = `${uid()}.${ext}`
     check(await this.sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type, cacheControl: '31536000' }))
     return path
   }

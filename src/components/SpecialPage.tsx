@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { formatDateBR, plural, together } from '../lib/date'
 import { useAlbum } from '../store'
+import { Heart, Sparkle } from './Icon'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -15,7 +16,7 @@ export function SpecialPage() {
 
   return (
     <div className="special">
-      <div className="special-ornament">✦</div>
+      <div className="special-ornament"><Sparkle /></div>
       <div className="special-title">{s.specialTitle}</div>
       <div className="special-counter">
         <div>
@@ -37,7 +38,7 @@ export function SpecialPage() {
       <div className="special-total">{plural(t.totalDays, 'dia', 'dias')} desde {formatDateBR(s.startDate)}</div>
       <div className="special-divider" />
       <div className="special-message">{s.specialMessage}</div>
-      <div className="special-ornament">♥</div>
+      <div className="special-ornament"><Heart /></div>
     </div>
   )
 }

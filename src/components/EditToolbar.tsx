@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { trailingPagesNeeded } from '../lib/backend'
 import { MAX_PHOTOS } from '../lib/geometry'
 import { useAlbum } from '../store'
+import { Icon } from './Icon'
 
 export function EditToolbar() {
   const pages = useAlbum((s) => s.pages)
@@ -48,16 +49,16 @@ export function EditToolbar() {
         }}
       />
       <button disabled={!page || !!busy || photoCount >= MAX_PHOTOS} onClick={() => fileRef.current?.click()}>
-        📷 Foto <small>{photoCount}/{MAX_PHOTOS}</small>
+        <Icon name="camera" /> Foto <small>{photoCount}/{MAX_PHOTOS}</small>
       </button>
       <button disabled={!page} onClick={() => page && st.addText(page.id)}>
-        ✍️ Texto
+        <Icon name="text" /> Texto
       </button>
       <button disabled={!page || photoCount === 0} onClick={() => page && st.arrangePage(page.id)} title="Organiza as fotos de forma simétrica">
-        ✨ Organizar
+        <Icon name="layout" /> Organizar
       </button>
       <label className={`color-btn ${!page ? 'disabled' : ''}`} title="Cor só desta página">
-        🎨
+        <Icon name="palette" />
         <input
           type="color"
           disabled={!page}
@@ -67,15 +68,15 @@ export function EditToolbar() {
       </label>
       {page?.bg_color && (
         <button onClick={() => st.setPageColor(page.id, null)} title="Voltar à cor do álbum">
-          ↺ cor
+          <Icon name="reset" size={16} /> Cor do álbum
         </button>
       )}
       <button disabled={!lastVisible} onClick={() => lastVisible && st.insertSpreadAfter(lastVisible.id)} title="Adiciona 2 páginas em branco logo depois destas">
-        ➕ Folha aqui
+        <Icon name="plus" /> Folha aqui
       </button>
       {removable && (
         <button onClick={() => st.deletePages(spreadIds)} title="Remove estas 2 páginas vazias">
-          🗑 Folha
+          <Icon name="trash" /> Remover folha
         </button>
       )}
       <button className="primary" onClick={() => st.setEditMode(false)}>

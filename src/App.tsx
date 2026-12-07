@@ -5,6 +5,7 @@ import { Inspector } from './components/Inspector'
 import { Login, Settings, Toasts, Welcome } from './components/Panels'
 import { preloadFonts } from './lib/text'
 import { backend, useAlbum } from './store'
+import { Heart, Icon } from './components/Icon'
 
 export default function App() {
   const status = useAlbum((s) => s.status)
@@ -24,7 +25,7 @@ export default function App() {
     document.title = title
   }, [title])
 
-  if (status === 'loading') return <div className="splash">♥</div>
+  if (status === 'loading') return <div className="splash"><Heart /></div>
   if (status === 'login') return <Login />
   if (status === 'no-member')
     return (
@@ -45,16 +46,16 @@ export default function App() {
   return (
     <div className={`app ${editMode ? 'is-editing' : ''}`}>
       <header className="topbar">
-        <span className="brand">♥ {title}</span>
+        <span className="brand"><Heart className="brand-heart" /> {title}</span>
         {backend.demo && <span className="demo-badge">demonstração</span>}
         <span className="spacer" />
         {open && !editMode && (
           <button onClick={() => st.setEditMode(true)} className="primary">
-            ✏️ Editar
+            <Icon name="edit" /> Editar
           </button>
         )}
-        <button onClick={() => setSettingsOpen(true)} aria-label="Personalizar">
-          ⚙️
+        <button onClick={() => setSettingsOpen(true)} aria-label="Personalizar" className="icon-btn">
+          <Icon name="settings" />
         </button>
       </header>
       <main className="app-main">

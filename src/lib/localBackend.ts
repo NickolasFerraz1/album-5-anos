@@ -1,3 +1,4 @@
+import { uid } from './date'
 import { createStore, del, get, set } from 'idb-keyval'
 import { trailingPagesNeeded, type Backend, type Change, type Snapshot } from './backend'
 import { DEFAULT_SETTINGS, type Album, type AlbumElement, type ElementPatch, type Member, type Page } from './types'
@@ -17,7 +18,7 @@ const store = createStore('album-demo', 'kv')
 const photos = createStore('album-demo-photos', 'blobs')
 
 const OWNER: Member = { user_id: 'demo-owner', display_name: 'Nickolas', role: 'owner' }
-const PARTNER: Member = { user_id: 'demo-partner', display_name: 'Ela', role: 'partner' }
+const PARTNER: Member = { user_id: 'demo-partner', display_name: 'Heloisa', role: 'partner' }
 
 export class LocalBackend implements Backend {
   demo = true
@@ -28,7 +29,7 @@ export class LocalBackend implements Backend {
     let db = await get<Db>('db', store)
     if (!db) {
       db = { album: { settings: { ...DEFAULT_SETTINGS }, bow_untied_at: null }, pages: [], elements: [] }
-      db.pages.push({ id: crypto.randomUUID(), position: 1, bg_color: null })
+      db.pages.push({ id: uid(), position: 1, bg_color: null })
       await set('db', db, store)
     }
     db.album.settings = { ...DEFAULT_SETTINGS, ...db.album.settings }
@@ -105,7 +106,7 @@ export class LocalBackend implements Backend {
     db.elements.push(el)
     const changes: Change[] = [{ table: 'elements', type: 'upsert', row: el }]
     for (const position of trailingPagesNeeded(db.pages, db.elements)) {
-      const row = { id: crypto.randomUUID(), position, bg_color: null }
+      const row = { id: uid(), position, bg_color: null }
       db.pages.push(row)
       changes.push({ table: 'pages', type: 'upsert', row })
     }
@@ -128,7 +129,7 @@ export class LocalBackend implements Backend {
   }
 
   async uploadPhoto(blob: Blob, ext: string) {
-    const path = `${crypto.randomUUID()}.${ext}`
+    const path = `${uid()}.${ext}`
     await set(path, blob, photos)
     return path
   }

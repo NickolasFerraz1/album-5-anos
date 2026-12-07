@@ -43,6 +43,10 @@ textarea {
 }
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   background: var(--panel-2);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -1276,4 +1280,31 @@ label.check {
 .login-heart {
   color: var(--accent);
   font-size: 2rem;
+}
+
+.icon {
+  flex-shrink: 0;
+  display: block;
+}
+.icon-btn {
+  padding: 8px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.brand-heart {
+  width: 0.7em;
+  height: 0.7em;
+  color: var(--accent);
+}
+.cover-heart,
+.special-ornament,
+.login-heart {
+  display: flex;
+  justify-content: center;
+}
+.hearts span svg {
+  display: block;
 }

@@ -1,3 +1,4 @@
+import { uid } from './lib/date'
 import { create } from 'zustand'
 import type { Backend, Change } from './lib/backend'
 import { trailingPagesNeeded } from './lib/backend'
@@ -242,7 +243,7 @@ export const useAlbum = create<State & Actions>()((set, get) => {
         try {
           const { blob, ext, aspect } = await compressImage(file)
           const props: PhotoProps = { path: '', aspect, shape: 'rect', tape: true, caption: null, date: null, auto: true }
-          const el: PhotoElement = { id: crypto.randomUUID(), page_id: pageId, kind: 'photo', x: 0, y: 0, w: 0, h: 0, rotation: 0, z: 0, props }
+          const el: PhotoElement = { id: uid(), page_id: pageId, kind: 'photo', x: 0, y: 0, w: 0, h: 0, rotation: 0, z: 0, props }
           const plan = suggestPhoto(onPage, el)
           const box = plan?.get(el.id)
           if (!plan || !box) {
@@ -269,7 +270,7 @@ export const useAlbum = create<State & Actions>()((set, get) => {
       const box = suggestTextBox(onPage)
       if (!box) return get().toast('Não tem espaço livre para um texto nessa página', 'error')
       const el: TextElement = {
-        id: crypto.randomUUID(),
+        id: uid(),
         page_id: pageId,
         kind: 'text',
         ...box,
@@ -360,8 +361,8 @@ export const useAlbum = create<State & Actions>()((set, get) => {
       const a = pages[i].position
       const b = pages[i + 1]?.position ?? a + 3
       const newPages: Page[] = [
-        { id: crypto.randomUUID(), position: a + (b - a) / 3, bg_color: null },
-        { id: crypto.randomUUID(), position: a + (2 * (b - a)) / 3, bg_color: null },
+        { id: uid(), position: a + (b - a) / 3, bg_color: null },
+        { id: uid(), position: a + (2 * (b - a)) / 3, bg_color: null },
       ]
       set({ pages: sortPages([...pages, ...newPages]) })
       try {
