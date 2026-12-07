@@ -41,6 +41,9 @@ interface BaseElement {
   rotation: number
   z: number
   updated_at?: string
+  created_at?: string
+  /** quem criou o elemento */
+  updated_by?: string | null
 }
 
 export interface PhotoElement extends BaseElement {
@@ -53,7 +56,19 @@ export interface TextElement extends BaseElement {
   props: TextProps
 }
 
-export type AlbumElement = PhotoElement | TextElement
+export interface StickerProps {
+  /** id do desenho em lib/stickers */
+  name: string
+  color: string
+  flip?: boolean
+}
+
+export interface StickerElement extends BaseElement {
+  kind: 'sticker'
+  props: StickerProps
+}
+
+export type AlbumElement = PhotoElement | TextElement | StickerElement
 
 export interface Page {
   id: string
@@ -102,5 +117,5 @@ export const DEFAULT_SETTINGS: AlbumSettings = {
 }
 
 export type ElementPatch = Partial<Pick<AlbumElement, 'x' | 'y' | 'w' | 'h' | 'rotation' | 'z'>> & {
-  props?: PhotoProps | TextProps
+  props?: PhotoProps | TextProps | StickerProps
 }

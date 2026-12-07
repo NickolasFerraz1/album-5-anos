@@ -138,6 +138,13 @@ export class LocalBackend implements Backend {
     await del(path, photos)
   }
 
+  async touchLastSeen() {
+    const key = `demo-last-seen-${this.me().user_id}`
+    const prev = localStorage.getItem(key)
+    localStorage.setItem(key, new Date().toISOString())
+    return prev
+  }
+
   async photoUrls(paths: string[]) {
     const out: Record<string, string> = {}
     for (const p of paths) {

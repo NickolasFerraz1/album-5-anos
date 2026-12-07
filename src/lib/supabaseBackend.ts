@@ -43,7 +43,7 @@ export class SupabaseBackend implements Backend {
     const [album, pages, elements, members] = await Promise.all([
       this.sb.from('album').select('settings, bow_untied_at').eq('id', 1).maybeSingle(),
       this.sb.from('pages').select('id, position, bg_color').order('position'),
-      this.sb.from('elements').select('id, page_id, kind, x, y, w, h, rotation, z, props, updated_at'),
+      this.sb.from('elements').select('id, page_id, kind, x, y, w, h, rotation, z, props, updated_at, created_at, updated_by'),
       this.sb.from('members').select('user_id, display_name, role'),
     ])
     const albumRow = check(album)
@@ -105,7 +105,7 @@ export class SupabaseBackend implements Backend {
   }
 
   async insertElement(el: AlbumElement) {
-    check(await this.sb.from('elements').insert({ ...el, updated_at: undefined }))
+    check(await this.sb.from('elements').insert({ ...el, updated_at: undefined, created_at: undefined, updated_by: undefined }))
     return check(await this.sb.from('pages').select('id, position, bg_color').order('position')) as Page[]
   }
 
@@ -125,6 +125,10 @@ export class SupabaseBackend implements Backend {
 
   async deletePhoto(path: string) {
     await this.sb.storage.from(BUCKET).remove([path])
+  }
+
+  async touchLastSeen() {
+    return check(await this.sb.rpc('touch_last_seen')) as string | null
   }
 
   async photoUrls(paths: string[]) {

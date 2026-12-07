@@ -1,8 +1,10 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { trailingPagesNeeded } from '../lib/backend'
 import { MAX_PHOTOS } from '../lib/geometry'
 import { useAlbum } from '../store'
+import { DEFAULT_STICKER_COLOR } from '../lib/stickers'
 import { Icon } from './Icon'
+import { StickerGrid } from './StickerPicker'
 
 export function EditToolbar() {
   const pages = useAlbum((s) => s.pages)
@@ -13,6 +15,17 @@ export function EditToolbar() {
   const busy = useAlbum((s) => s.busy)
   const st = useAlbum.getState()
   const fileRef = useRef<HTMLInputElement>(null)
+  const [picker, setPicker] = useState(false)
+  const pickerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!picker) return
+    const close = (e: PointerEvent) => {
+      if (!pickerRef.current?.contains(e.target as Node)) setPicker(false)
+    }
+    document.addEventListener('pointerdown', close)
+    return () => document.removeEventListener('pointerdown', close)
+  }, [picker])
 
   const page = pages.find((p) => p.id === activePageId)
   const pageNo = page ? pages.indexOf(page) + 1 : null
@@ -54,6 +67,23 @@ export function EditToolbar() {
       <button disabled={!page} onClick={() => page && st.addText(page.id)}>
         <Icon name="text" /> Texto
       </button>
+      <div className="picker-wrap" ref={pickerRef}>
+        <button disabled={!page} className={picker ? 'on' : ''} onClick={() => setPicker((v) => !v)}>
+          <Icon name="sticker" /> Adesivo
+        </button>
+        {picker && page && (
+          <div className="sticker-pop">
+            <StickerGrid
+              color={DEFAULT_STICKER_COLOR}
+              onPick={(name) => {
+                setPicker(false)
+                void st.addSticker(page.id, name)
+              }}
+            />
+            <small className="muted">Dá pra trocar a cor depois. Adesivos podem ficar por cima das fotos.</small>
+          </div>
+        )}
+      </div>
       <button disabled={!page || photoCount === 0} onClick={() => page && st.arrangePage(page.id)} title="Organiza as fotos de forma simétrica">
         <Icon name="layout" /> Organizar
       </button>

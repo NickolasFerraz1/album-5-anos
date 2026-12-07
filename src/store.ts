@@ -2,9 +2,10 @@ import { uid } from './lib/date'
 import { create } from 'zustand'
 import type { Backend, Change } from './lib/backend'
 import { trailingPagesNeeded } from './lib/backend'
-import { isValidPlacement, MAX_PHOTOS, photoHeight, toBox } from './lib/geometry'
+import { isValidPlacement, MAX_PHOTOS, obstaclesFor, photoHeight } from './lib/geometry'
 import { compressImage } from './lib/image'
-import { arrangePhotos, suggestPhoto, suggestTextBox } from './lib/layouts'
+import { arrangePhotos, suggestPhoto, suggestStickerBox, suggestTextBox } from './lib/layouts'
+import { DEFAULT_STICKER_COLOR, stickerAspect } from './lib/stickers'
 import { LocalBackend } from './lib/localBackend'
 import { SupabaseBackend } from './lib/supabaseBackend'
 import { defaultTextStyle, inkFor } from './lib/text'
@@ -18,6 +19,7 @@ import {
   type Page,
   type PhotoElement,
   type PhotoProps,
+  type StickerElement,
   type TextElement,
 } from './lib/types'
 
@@ -53,6 +55,11 @@ interface State {
   busy: string | null
   toasts: Toast[]
   welcomeOpen: boolean
+  /** foto aberta em tela cheia */
+  lightboxId: string | null
+  /** ids de elementos que o outro adicionou desde a minha última visita (ou ao vivo) */
+  news: string[]
+  newsDismissed: boolean
   /** páginas de conteúdo visíveis agora (definido pelo Book) */
   visibleIds: string[]
 }
@@ -72,9 +79,13 @@ interface Actions {
   setPageIndex(i: number): void
   setDragging(id: string | null): void
   setWelcome(v: boolean): void
+  setLightbox(id: string | null): void
+  dismissNews(): void
+  goToNews(): void
   setVisible(ids: string[]): void
   addPhotos(pageId: string, files: File[]): Promise<void>
   addText(pageId: string): Promise<void>
+  addSticker(pageId: string, name: string): Promise<void>
   /** só local (durante arrasto) */
   patchLocal(id: string, patch: ElementPatch): void
   /** local + salva */
@@ -91,6 +102,10 @@ interface Actions {
   resetBow(): Promise<void>
 }
 
+function authorship() {
+  return { created_at: new Date().toISOString(), updated_by: useAlbum.getState().me?.user_id ?? null }
+}
+
 function pageInk(s: { pages: Page[]; album: Album }, pageId: string) {
   const bg = s.pages.find((p) => p.id === pageId)?.bg_color ?? s.album.settings.pageColor
   return inkFor(bg, s.album.settings.inkColor)
@@ -98,6 +113,33 @@ function pageInk(s: { pages: Page[]; album: Album }, pageId: string) {
 
 const sortPages = (p: Page[]) => [...p].sort((a, b) => a.position - b.position)
 let toastId = 0
+let seenBefore: string | null | undefined
+
+/** junta inserções do outro que chegam em sequência num aviso só */
+let liveBuf: AlbumElement[] = []
+let liveTimer: ReturnType<typeof setTimeout> | null = null
+function announceLive(el: AlbumElement) {
+  liveBuf.push(el)
+  if (liveTimer) clearTimeout(liveTimer)
+  liveTimer = setTimeout(() => {
+    const s = useAlbum.getState()
+    const name = s.members.find((m) => m.user_id === el.updated_by)?.display_name ?? 'Alguém'
+    const pageNos = [...new Set(liveBuf.map((e) => s.pages.findIndex((p) => p.id === e.page_id) + 1))].filter((n) => n > 0)
+    s.toast(`${name} adicionou ${summarize(liveBuf)}${pageNos.length === 1 ? ` na página ${pageNos[0]}` : ''}`)
+    liveBuf = []
+    liveTimer = null
+  }, 1500)
+}
+
+export function summarize(els: AlbumElement[]): string {
+  const count = (k: string) => els.filter((e) => e.kind === k).length
+  const parts: string[] = []
+  const add = (n: number, one: string, many: string) => n && parts.push(`${n} ${n === 1 ? one : many}`)
+  add(count('photo'), 'foto', 'fotos')
+  add(count('text'), 'texto', 'textos')
+  add(count('sticker'), 'adesivo', 'adesivos')
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} e ${parts[parts.length - 1]}` : (parts[0] ?? '')
+}
 /** evita que o "eco" do realtime de uma edição minha sobrescreva o que ainda estou digitando */
 const recentLocal = new Map<string, number>()
 const pending = new Map<string, { timer: ReturnType<typeof setTimeout>; patch: ElementPatch }>()
@@ -128,6 +170,9 @@ export const useAlbum = create<State & Actions>()((set, get) => {
     busy: null,
     toasts: [],
     welcomeOpen: false,
+    lightboxId: null,
+    news: [],
+    newsDismissed: false,
     visibleIds: [],
 
     async init() {
@@ -163,8 +208,21 @@ export const useAlbum = create<State & Actions>()((set, get) => {
       if (!snap.me) return set({ status: 'no-member' })
       const elements: Record<string, AlbumElement> = {}
       for (const e of snap.elements) elements[e.id] = e
+      if (seenBefore === undefined) {
+        // uma vez por aba: guarda a visita anterior (sobrevive a recarregar a página)
+        const cached = sessionStorage.getItem('album-seen-before')
+        const prev = await backend.touchLastSeen().catch(() => null)
+        // 1ª visita da vida: conta como novidade só o que chegar a partir de agora
+        seenBefore = cached || prev || new Date().toISOString()
+        sessionStorage.setItem('album-seen-before', seenBefore ?? '')
+      }
+      const since = seenBefore ? Date.parse(seenBefore) : Infinity
+      const news = snap.elements
+        .filter((e) => e.updated_by && e.updated_by !== snap.me!.user_id && Date.parse(e.created_at ?? '') > since)
+        .map((e) => e.id)
       set({
         status: 'ready',
+        news: get().newsDismissed ? get().news : [...new Set([...get().news, ...news])],
         album: snap.album,
         pages: sortPages(snap.pages),
         elements,
@@ -184,7 +242,11 @@ export const useAlbum = create<State & Actions>()((set, get) => {
       if (c.type === 'delete') {
         const { [c.id]: _gone, ...rest } = s.elements
         void _gone
-        return set({ elements: rest, selectedId: s.selectedId === c.id ? null : s.selectedId })
+        return set({ elements: rest, selectedId: s.selectedId === c.id ? null : s.selectedId, news: s.news.filter((n) => n !== c.id) })
+      }
+      if (!s.elements[c.row.id] && c.row.updated_by && c.row.updated_by !== s.me?.user_id) {
+        set({ news: [...s.news, c.row.id], newsDismissed: false })
+        announceLive(c.row)
       }
       if (c.row.id === s.draggingId || pending.has(c.row.id)) return
       if (Date.now() - (recentLocal.get(c.row.id) ?? 0) < 2500) return
@@ -223,6 +285,15 @@ export const useAlbum = create<State & Actions>()((set, get) => {
     setPageIndex: (i) => set({ pageIndex: Math.max(0, Math.min(i, get().pages.length)), selectedId: null }),
     setDragging: (id) => set({ draggingId: id }),
     setWelcome: (v) => set({ welcomeOpen: v }),
+    setLightbox: (id) => set({ lightboxId: id }),
+    dismissNews: () => set({ news: [], newsDismissed: true }),
+    goToNews: () => {
+      const { news, elements, pages } = get()
+      const pageIds = new Set(news.map((id) => elements[id]?.page_id))
+      const i = pages.findIndex((p) => pageIds.has(p.id))
+      if (i < 0) return
+      set({ pageIndex: i + 1, open: true, newsDismissed: true, selectedId: null })
+    },
     setVisible: (ids) => {
       const s = get()
       if (ids.join() === s.visibleIds.join()) return
@@ -243,7 +314,7 @@ export const useAlbum = create<State & Actions>()((set, get) => {
         try {
           const { blob, ext, aspect } = await compressImage(file)
           const props: PhotoProps = { path: '', aspect, shape: 'rect', tape: true, caption: null, date: null, auto: true }
-          const el: PhotoElement = { id: uid(), page_id: pageId, kind: 'photo', x: 0, y: 0, w: 0, h: 0, rotation: 0, z: 0, props }
+          const el: PhotoElement = { id: uid(), page_id: pageId, kind: 'photo', x: 0, y: 0, w: 0, h: 0, rotation: 0, z: 0, props, ...authorship() }
           const plan = suggestPhoto(onPage, el)
           const box = plan?.get(el.id)
           if (!plan || !box) {
@@ -274,8 +345,32 @@ export const useAlbum = create<State & Actions>()((set, get) => {
         page_id: pageId,
         kind: 'text',
         ...box,
+        ...authorship(),
         z: 0,
         props: { ...defaultTextStyle(pageInk(get(), pageId)), text: '' },
+      }
+      set({ elements: { ...get().elements, [el.id]: el }, selectedId: el.id })
+      try {
+        const pages = await backend.insertElement(el)
+        set({ pages: sortPages(pages) })
+      } catch (e) {
+        fail(e)
+      }
+    },
+
+    async addSticker(pageId, name) {
+      const onPage = Object.values(get().elements).filter((e) => e.page_id === pageId)
+      const box = suggestStickerBox(onPage, stickerAspect(name))
+      if (!box) return get().toast('Não tem espaço livre para um adesivo nessa página', 'error')
+      const z = Math.max(10, ...onPage.map((e) => e.z + 1))
+      const el: StickerElement = {
+        id: uid(),
+        page_id: pageId,
+        kind: 'sticker',
+        ...box,
+        ...authorship(),
+        z,
+        props: { name, color: DEFAULT_STICKER_COLOR },
       }
       set({ elements: { ...get().elements, [el.id]: el }, selectedId: el.id })
       try {
@@ -424,7 +519,7 @@ export const useAlbum = create<State & Actions>()((set, get) => {
 
 /** Revalida o tamanho da foto após trocar formato/legenda: encolhe até caber; null se não couber. */
 export function resizePhotoToFit(el: PhotoElement, props: PhotoProps, others: AlbumElement[]) {
-  const boxes = others.map(toBox)
+  const boxes = obstaclesFor('photo', others)
   for (let w = el.w; w > 0.12; w -= 0.02) {
     const cand = { x: el.x, y: el.y, w, h: photoHeight(w, props), rotation: el.rotation }
     if (isValidPlacement(cand, boxes)) return cand

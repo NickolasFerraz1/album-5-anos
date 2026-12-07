@@ -1,4 +1,4 @@
-import { isValidPlacement, PAGE_H, photoHeight, toBox, type Box } from './geometry'
+import { isValidPlacement, obstaclesFor, PAGE_H, photoHeight, toBox, type Box } from './geometry'
 import type { AlbumElement, PhotoElement, PhotoProps } from './types'
 
 /** Célula do molde: centro (x,y), tamanho máximo (cw x ch) e inclinação. A foto é encaixada na célula. */
@@ -70,7 +70,7 @@ export function suggestPhoto(existing: AlbumElement[], newEl: PhotoElement): Map
     const all = arrangePhotos([...existing, newEl])
     if (all) return all
   }
-  const others = existing.map(toBox)
+  const others = obstaclesFor('photo', existing)
   for (const scale of SCALES) {
     for (const n of [photos.length + 1, 4, 3, 2, 1]) {
       for (const cell of TEMPLATES[n] ?? []) {
@@ -106,6 +106,42 @@ export function suggestTextBox(existing: AlbumElement[]): Box | null {
         const b = { x, y, w, h, rotation: 0 }
         if (isValidPlacement(b, others)) return b
       }
+    }
+  }
+  return null
+}
+
+/**
+ * Acha onde colar um adesivo novo: primeiro "pendurado" no canto de uma foto (estilo scrapbook),
+ * depois em qualquer espaço livre.
+ */
+export function suggestStickerBox(existing: AlbumElement[], aspect: number): Box | null {
+  const others = obstaclesFor('sticker', existing)
+  const photos = existing.filter((e): e is PhotoElement => e.kind === 'photo')
+  // palavras (largas) ganham altura de uma linha; desenhos ficam ~1/5 da página
+  const h0 = aspect >= 1.2 ? 0.12 : 0.2
+  for (const k of [1, 0.8, 0.6, 0.45]) {
+    const w = Math.min(0.5, h0 * aspect) * k
+    const h = w / aspect
+    const rotation = aspect >= 1.2 ? -4 : 10
+    const spots: [number, number][] = []
+    for (const p of photos) {
+      const r = (p.rotation * Math.PI) / 180
+      for (const [sx, sy] of [
+        [0.5, -0.5],
+        [-0.5, 0.5],
+        [0.5, 0.5],
+        [-0.5, -0.5],
+      ]) {
+        const lx = sx * p.w * 0.92
+        const ly = sy * p.h * 0.92
+        spots.push([p.x + lx * Math.cos(r) - ly * Math.sin(r), p.y + lx * Math.sin(r) + ly * Math.cos(r)])
+      }
+    }
+    for (let y = 0.15; y < PAGE_H - 0.08; y += 0.05) for (const x of [0.5, 0.3, 0.7, 0.18, 0.82]) spots.push([x, y])
+    for (const [x, y] of spots) {
+      const b = { x, y, w, h, rotation }
+      if (isValidPlacement(b, others)) return b
     }
   }
   return null

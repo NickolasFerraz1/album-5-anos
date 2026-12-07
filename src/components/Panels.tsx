@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
+import { downloadBlob, exportBackup } from '../lib/backup'
 import type { AlbumSettings } from '../lib/types'
-import { backend, useAlbum } from '../store'
+import { backend, summarize, useAlbum } from '../store'
 import { Heart, Icon } from './Icon'
 
 export function Login() {
@@ -166,6 +167,7 @@ export function Settings({ onClose }: { onClose: () => void }) {
             </section>
           )
         )}
+        <BackupSection />
         <div className="row end">
           <button onClick={() => st.logout()}>
             <Icon name="logout" size={16} /> Sair
@@ -187,6 +189,38 @@ export function Settings({ onClose }: { onClose: () => void }) {
   )
 }
 
+function BackupSection() {
+  const [progress, setProgress] = useState<string | null>(null)
+  const run = async () => {
+    setProgress('Preparando…')
+    try {
+      const blob = await exportBackup(backend, ({ done, total }) => setProgress(total ? `Baixando fotos ${done}/${total}…` : 'Preparando…'))
+      const day = new Date().toLocaleDateString('sv-SE') // AAAA-MM-DD
+      downloadBlob(blob, `album-${day}.zip`)
+      const mb = blob.size / 1024 / 1024
+      useAlbum.getState().toast(`Cópia salva (${mb < 1 ? '<1' : mb.toFixed(0)} MB)`)
+    } catch (e) {
+      useAlbum.getState().toast(`Não deu para gerar a cópia: ${e instanceof Error ? e.message : e}`, 'error')
+    } finally {
+      setProgress(null)
+    }
+  }
+  return (
+    <section>
+      <h4>Cópia de segurança</h4>
+      <p className="muted">
+        Baixa um .zip com todas as fotos, legendas e textos, e uma página (album.html) que abre sem internet. Com muitas fotos,
+        prefira fazer pelo computador.
+      </p>
+      <div className="row">
+        <button onClick={run} disabled={!!progress}>
+          <Icon name="download" size={16} /> {progress ?? 'Baixar cópia (.zip)'}
+        </button>
+      </div>
+    </section>
+  )
+}
+
 export function Toasts() {
   const toasts = useAlbum((s) => s.toasts)
   const busy = useAlbum((s) => s.busy)
@@ -198,6 +232,33 @@ export function Toasts() {
           {t.msg}
         </div>
       ))}
+    </div>
+  )
+}
+
+/** "Fulano adicionou 3 fotos desde a sua última visita" */
+export function NewsBanner() {
+  const news = useAlbum((s) => s.news)
+  const dismissed = useAlbum((s) => s.newsDismissed)
+  const elements = useAlbum((s) => s.elements)
+  const members = useAlbum((s) => s.members)
+  const welcome = useAlbum((s) => s.welcomeOpen)
+  const { dismissNews, goToNews } = useAlbum.getState()
+  const els = news.map((id) => elements[id]).filter(Boolean)
+  if (!els.length || dismissed || welcome) return null
+  const names = [...new Set(els.map((e) => members.find((m) => m.user_id === e.updated_by)?.display_name).filter(Boolean))]
+  return (
+    <div className="news-banner">
+      <Heart className="news-heart" />
+      <span>
+        <b>{names.join(' e ') || 'Alguém'}</b> adicionou {summarize(els)} desde a sua última visita
+      </span>
+      <button className="primary" onClick={goToNews}>
+        Ver
+      </button>
+      <button className="icon-btn" onClick={dismissNews} aria-label="Dispensar">
+        <Icon name="close" size={16} />
+      </button>
     </div>
   )
 }

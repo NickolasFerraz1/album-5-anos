@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent as RPointerEvent, type RefObject } from 'react'
 import {
   isValidPlacement,
+  obstaclesFor,
   PAGE_H,
   photoHeight,
   snapMove,
@@ -13,7 +14,7 @@ import {
 import { inkFor, textFits } from '../lib/text'
 import type { AlbumElement, Page } from '../lib/types'
 import { SPECIAL, useAlbum } from '../store'
-import { PhotoView, TextView } from './ElementViews'
+import { ElementView } from './ElementViews'
 import { SpecialPage } from './SpecialPage'
 import { Icon } from './Icon'
 
@@ -54,6 +55,9 @@ function PageContent({ page, interactive }: { page: Page; interactive: boolean }
   const select = useAlbum((s) => s.select)
   const setActivePage = useAlbum((s) => s.setActivePage)
   const [guides, setGuides] = useState<Guide[]>([])
+  const news = useAlbum((s) => s.news)
+  const setLightbox = useAlbum((s) => s.setLightbox)
+  const tap = useRef<{ x: number; y: number } | null>(null)
   const ref = useRef<HTMLDivElement>(null)
 
   const elements = Object.values(all)
@@ -83,14 +87,25 @@ function PageContent({ page, interactive }: { page: Page; interactive: boolean }
             onGuides={setGuides}
           />
         ) : (
-          <div key={el.id} className="element" style={boxStyle(el)}>
-            {el.kind === 'photo' ? <PhotoView el={el} url={urls[el.props.path]} /> : <TextView el={el} />}
+          <div
+            key={el.id}
+            className={`element ${el.kind === 'sticker' ? 'sticker-el' : ''} ${interactive && el.kind === 'photo' ? 'zoomable' : ''} ${news.includes(el.id) ? 'is-new' : ''}`}
+            style={boxStyle(el)}
+            onPointerDown={(e) => (tap.current = { x: e.clientX, y: e.clientY })}
+            onClick={(e) => {
+              const t = tap.current
+              if (!interactive || el.kind !== 'photo' || !t || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8) return
+              setLightbox(el.id)
+            }}
+          >
+            <ElementView el={el} url={el.kind === 'photo' ? urls[el.props.path] : undefined} />
           </div>
         ),
       )}
       {editing && elements.length === 0 && (
         <div className="empty-hint">{activePageId === page.id ? 'Use + Foto ou + Texto' : 'Toque para editar esta página'}</div>
       )}
+      {!editing && elements.some((e) => news.includes(e.id)) && <div className="page-new-ribbon">novo</div>}
       {guides.map((g, i) =>
         g.axis === 'x' ? (
           <div key={i} className="guide guide-x" style={{ left: cq(g.value) }} />
@@ -163,7 +178,7 @@ function EditableElement({
     const dy = (e.clientY - d.sy) / pw
     if (!d.moved && Math.hypot(dx, dy) * pw < 3) return
     d.moved = true
-    const others = siblings.map(toBox)
+    const others = obstaclesFor(el.kind, siblings)
     const s = d.start
     let cand: Box = toBox(s)
     let guides: Guide[] = []
@@ -191,6 +206,13 @@ function EditableElement({
           const k = (lx * hw + ly * hh) / (hw * hw + hh * hh)
           const w = snapWidth(Math.max(0.14, s.w * k), siblings, 'photo')
           cand = { ...cand, w, h: photoHeight(w, s.props) }
+        } else if (s.kind === 'sticker') {
+          // proporcional: segue a projeção do ponteiro na diagonal
+          const hw = s.w / 2
+          const hh = s.h / 2
+          const k = (lx * hw + ly * hh) / (hw * hw + hh * hh)
+          const w = Math.min(0.6, Math.max(0.07, s.w * k))
+          cand = { ...cand, w, h: (w * s.h) / s.w }
         } else {
           const w = Math.max(0.12, 2 * Math.abs(lx))
           const h = Math.max(0.05, 2 * Math.abs(ly))
@@ -232,14 +254,14 @@ function EditableElement({
 
   return (
     <div
-      className={`element editable ${selected ? 'selected' : ''} ${invalid ? 'invalid' : ''}`}
+      className={`element editable ${el.kind === 'sticker' ? 'sticker-el' : ''} ${selected ? 'selected' : ''} ${invalid ? 'invalid' : ''}`}
       style={boxStyle({ ...el, z: selected ? 50 : el.z })}
       onPointerDown={begin('move')}
       onPointerMove={move}
       onPointerUp={end}
       onPointerCancel={end}
     >
-      {el.kind === 'photo' ? <PhotoView el={el} url={url} /> : <TextView el={el} placeholder />}
+      <ElementView el={el} url={url} placeholder />
       {selected && (
         <>
           <div className="handle handle-rotate" onPointerDown={begin('rotate')} title="Girar">

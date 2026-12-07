@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Book } from './components/Book'
 import { EditToolbar } from './components/EditToolbar'
 import { Inspector } from './components/Inspector'
-import { Login, Settings, Toasts, Welcome } from './components/Panels'
+import { Lightbox } from './components/Lightbox'
+import { Login, NewsBanner, Settings, Toasts, Welcome } from './components/Panels'
 import { preloadFonts } from './lib/text'
 import { backend, useAlbum } from './store'
 import { Heart, Icon } from './components/Icon'
@@ -62,12 +63,14 @@ export default function App() {
           </button>
         )}
       </header>
+      <NewsBanner />
       <main className="app-main">
         <Book />
         {editMode && <Inspector />}
       </main>
       {editMode && open && <EditToolbar />}
       {settingsOpen && <Settings onClose={() => setSettingsOpen(false)} />}
+      <Lightbox />
       <Welcome />
       <Toasts />
     </div>

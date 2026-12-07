@@ -7,8 +7,10 @@
 create table if not exists public.members (
   user_id      uuid primary key references auth.users(id) on delete cascade,
   display_name text not null,
-  role         text not null check (role in ('owner', 'partner'))
+  role         text not null check (role in ('owner', 'partner')),
+  last_seen_at timestamptz
 );
+alter table public.members add column if not exists last_seen_at timestamptz;
 
 create or replace function public.is_member() returns boolean
 language sql stable security definer set search_path = public as $$
@@ -33,11 +35,11 @@ create table if not exists public.pages (
 );
 create index if not exists pages_position_idx on public.pages (position);
 
--- ---------- Elementos (fotos e textos) ----------
+-- ---------- Elementos (fotos, textos e adesivos) ----------
 create table if not exists public.elements (
   id         uuid primary key default gen_random_uuid(),
   page_id    uuid not null references public.pages(id) on delete cascade,
-  kind       text not null check (kind in ('photo', 'text')),
+  kind       text not null constraint elements_kind_check check (kind in ('photo', 'text', 'sticker')),
   x          real not null,
   y          real not null,
   w          real not null,
@@ -45,9 +47,14 @@ create table if not exists public.elements (
   rotation   real not null default 0,
   z          int  not null default 0,
   props      jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  updated_by uuid default auth.uid()
+  updated_by uuid default auth.uid() -- quem criou (não muda nos updates)
 );
+alter table public.elements add column if not exists created_at timestamptz not null default now();
+-- reexecutável: garante que a regra de tipos inclui 'sticker' mesmo em bancos criados antes
+alter table public.elements drop constraint if exists elements_kind_check;
+alter table public.elements add constraint elements_kind_check check (kind in ('photo', 'text', 'sticker'));
 create index if not exists elements_page_idx on public.elements (page_id);
 
 -- ---------- RLS: só membros leem/escrevem ----------
@@ -116,6 +123,18 @@ create trigger elements_unlock after insert on public.elements
   for each statement execute function public.trg_ensure_trailing_spread();
 
 select public.ensure_trailing_spread(); -- cria a 1ª página
+
+-- ---------- Novidades: devolve a última visita anterior e marca a visita atual ----------
+create or replace function public.touch_last_seen() returns timestamptz
+language plpgsql security definer set search_path = public as $$
+declare prev timestamptz;
+begin
+  select last_seen_at into prev from members where user_id = auth.uid();
+  update members set last_seen_at = now() where user_id = auth.uid();
+  return prev;
+end $$;
+revoke execute on function public.touch_last_seen() from public, anon;
+grant execute on function public.touch_last_seen() to authenticated;
 
 -- ---------- Keep-alive (GitHub Actions chama a cada ~6 dias) ----------
 create or replace function public.ping() returns text

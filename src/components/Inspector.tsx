@@ -1,10 +1,12 @@
 import { useState } from 'react'
-import { isValidPlacement, toBox } from '../lib/geometry'
+import { isValidPlacement, obstaclesFor, toBox } from '../lib/geometry'
+import { STICKER_COLORS, stickerAspect, stickerDef } from '../lib/stickers'
 import { FONTS, INK_SWATCHES, inkFor, textFits } from '../lib/text'
-import type { Caption, PhotoElement, PhotoProps, Shape, TextElement, TextStyle } from '../lib/types'
+import type { Caption, PhotoElement, PhotoProps, Shape, StickerElement, StickerProps, TextElement, TextStyle } from '../lib/types'
 import { resizePhotoToFit, useAlbum } from '../store'
 import { captionArea } from './ElementViews'
 import { Icon } from './Icon'
+import { StickerGrid } from './StickerPicker'
 
 const SHAPES: { id: Shape; label: string; icon: string }[] = [
   { id: 'rect', label: 'Foto', icon: 'shapeRect' },
@@ -21,7 +23,7 @@ export function Inspector() {
   if (!selectedId || !el) return null
   return (
     <aside className="inspector" key={el.id}>
-      {el.kind === 'photo' ? <PhotoInspector el={el} /> : <TextInspector el={el} />}
+      {el.kind === 'photo' ? <PhotoInspector el={el} /> : el.kind === 'text' ? <TextInspector el={el} /> : <StickerInspector el={el} />}
     </aside>
   )
 }
@@ -66,7 +68,7 @@ function PhotoInspector({ el }: { el: PhotoElement }) {
 
   const rotate = (deg: number) => {
     const cand = { ...toBox(el), rotation: deg }
-    if (isValidPlacement(cand, others.map(toBox))) void st.commit(el.id, { rotation: deg, props: { ...el.props, auto: false } })
+    if (isValidPlacement(cand, obstaclesFor('photo', others))) void st.commit(el.id, { rotation: deg, props: { ...el.props, auto: false } })
     else bump()
   }
 
@@ -173,6 +175,69 @@ function TextInspector({ el }: { el: TextElement }) {
       {warn && <div className="warn">{warn}</div>}
       <button className="danger" onClick={() => st.removeElement(el.id)}>
         Remover texto
+      </button>
+    </div>
+  )
+}
+
+function StickerInspector({ el }: { el: StickerElement }) {
+  const st = useAlbum.getState()
+  const elements = useAlbum((s) => s.elements)
+  const others = Object.values(elements).filter((o) => o.page_id === el.page_id && o.id !== el.id)
+  const { shake, bump } = useShake()
+  const [warn, setWarn] = useState<string | null>(null)
+  const p = el.props
+
+  const tryBox = (patch: Partial<ReturnType<typeof toBox>>, props: StickerProps = p) => {
+    const cand = { ...toBox(el), ...patch }
+    if (!isValidPlacement(cand, obstaclesFor('sticker', others))) {
+      setWarn('Não cabe aí: o adesivo encostaria num texto, em outro adesivo ou na borda.')
+      return bump()
+    }
+    setWarn(null)
+    void st.commit(el.id, { ...patch, props })
+  }
+
+  const swap = (name: string) => {
+    if (name === p.name) return
+    // mantém a área parecida ao trocar entre desenho e palavra
+    const a = stickerAspect(name)
+    const area = el.w * el.h
+    const w = Math.min(0.6, Math.sqrt(area * a))
+    tryBox({ w, h: w / a }, { ...p, name })
+  }
+
+  const front = () => void st.commit(el.id, { z: Math.max(10, ...others.map((o) => o.z + 1)) })
+
+  return (
+    <div className={`insp ${shake ? 'shake-' + (shake % 2) : ''}`}>
+      <h3>Adesivo · {stickerDef(p.name).label}</h3>
+      <div className="field">
+        <label>Cor</label>
+        <div className="row swatches">
+          {STICKER_COLORS.map((c) => (
+            <button key={c} className={`swatch ${p.color === c ? 'on' : ''}`} style={{ background: c }} onClick={() => void st.commit(el.id, { props: { ...p, color: c } })} />
+          ))}
+          <input type="color" value={p.color} onChange={(e) => st.commitSoon(el.id, { props: { ...p, color: e.target.value } })} title="Outra cor" />
+        </div>
+      </div>
+      <div className="field">
+        <label>Ajustes</label>
+        <div className="row">
+          <button onClick={() => tryBox({ rotation: el.rotation - 10 })} title="Girar 10° para a esquerda"><Icon name="rotateLeft" size={16} /></button>
+          <button onClick={() => tryBox({ rotation: 0 })}>Reto</button>
+          <button onClick={() => tryBox({ rotation: el.rotation + 10 })} title="Girar 10° para a direita"><Icon name="rotateRight" size={16} /></button>
+          <button onClick={() => void st.commit(el.id, { props: { ...p, flip: !p.flip } })}>Espelhar</button>
+          <button onClick={front} title="Fica por cima dos outros adesivos">Para frente</button>
+        </div>
+      </div>
+      <div className="field">
+        <label>Trocar desenho</label>
+        <StickerGrid color={p.color} current={p.name} onPick={swap} />
+      </div>
+      {warn && <div className="warn">{warn}</div>}
+      <button className="danger" onClick={() => st.removeElement(el.id)}>
+        Remover adesivo
       </button>
     </div>
   )
