@@ -147,7 +147,8 @@ let unsubscribe: (() => void) | null = null
 
 export const useAlbum = create<State & Actions>()((set, get) => {
   const fail = (e: unknown) => {
-    const msg = e instanceof Error ? e.message : String(e)
+    // alguns erros do navegador chegam sem mensagem (ex.: IndexedDB do Safari rejeita com null)
+    const msg = e instanceof Error ? e.message : e ? String(e) : 'o navegador recusou gravar os dados (aba anônima ou sem espaço?)'
     get().toast(`Erro ao salvar: ${msg}`, 'error')
     void get().reload()
   }

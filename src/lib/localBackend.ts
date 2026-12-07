@@ -130,7 +130,8 @@ export class LocalBackend implements Backend {
 
   async uploadPhoto(blob: Blob, ext: string) {
     const path = `${uid()}.${ext}`
-    await set(path, blob, photos)
+    // Safari (iPhone) às vezes aborta ao gravar Blob no IndexedDB; ArrayBuffer grava em qualquer navegador
+    await set(path, { type: blob.type, data: await blob.arrayBuffer() }, photos)
     return path
   }
 
@@ -150,8 +151,9 @@ export class LocalBackend implements Backend {
     for (const p of paths) {
       let u = this.urls.get(p)
       if (!u) {
-        const blob = await get<Blob>(p, photos)
-        if (!blob) continue
+        const saved = await get<Blob | { type: string; data: ArrayBuffer }>(p, photos)
+        if (!saved) continue
+        const blob = saved instanceof Blob ? saved : new Blob([saved.data], { type: saved.type })
         u = URL.createObjectURL(blob)
         this.urls.set(p, u)
       }
