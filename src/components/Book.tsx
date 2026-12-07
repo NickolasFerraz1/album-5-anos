@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { PAGE_H } from '../lib/geometry'
 import type { Page } from '../lib/types'
 import { SPECIAL, useAlbum } from '../store'
@@ -64,10 +65,14 @@ export function Book() {
 
   const finish = () => {
     if (!anim) return
-    if (anim.kind === 'open') setOpen(true)
-    if (anim.kind === 'close') setOpen(false)
-    setPageIndex(anim.to)
-    setAnim(null)
+    // 1º troca a página que fica embaixo da folha (já igual ao que a folha mostra)...
+    flushSync(() => {
+      if (anim.kind === 'open') setOpen(true)
+      if (anim.kind === 'close') setOpen(false)
+      setPageIndex(anim.to)
+    })
+    // ...e só no quadro seguinte tira a folha: assim nunca aparece a página antiga por um instante (iPhone)
+    requestAnimationFrame(() => setAnim(null))
   }
 
   useEffect(() => {
