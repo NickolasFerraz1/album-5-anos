@@ -3,7 +3,7 @@ import { Book } from './components/Book'
 import { EditToolbar } from './components/EditToolbar'
 import { Inspector } from './components/Inspector'
 import { Lightbox } from './components/Lightbox'
-import { Login, Settings, Toasts, Welcome } from './components/Panels'
+import { Login, NewsBanner, Settings, Toasts, Welcome } from './components/Panels'
 import { preloadFonts } from './lib/text'
 import { backend, useAlbum } from './store'
 import { Heart, Icon } from './components/Icon'
@@ -63,6 +63,7 @@ export default function App() {
           </button>
         )}
       </header>
+      <NewsBanner />
       <main className="app-main">
         <Book />
         {editMode && <Inspector />}

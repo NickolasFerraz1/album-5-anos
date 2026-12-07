@@ -54,6 +54,7 @@ function PageContent({ page, interactive }: { page: Page; interactive: boolean }
   const select = useAlbum((s) => s.select)
   const setActivePage = useAlbum((s) => s.setActivePage)
   const [guides, setGuides] = useState<Guide[]>([])
+  const news = useAlbum((s) => s.news)
   const setLightbox = useAlbum((s) => s.setLightbox)
   const tap = useRef<{ x: number; y: number } | null>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -87,7 +88,7 @@ function PageContent({ page, interactive }: { page: Page; interactive: boolean }
         ) : (
           <div
             key={el.id}
-            className={`element ${interactive && el.kind === 'photo' ? 'zoomable' : ''}`}
+            className={`element ${interactive && el.kind === 'photo' ? 'zoomable' : ''} ${news.includes(el.id) ? 'is-new' : ''}`}
             style={boxStyle(el)}
             onPointerDown={(e) => (tap.current = { x: e.clientX, y: e.clientY })}
             onClick={(e) => {
@@ -103,6 +104,7 @@ function PageContent({ page, interactive }: { page: Page; interactive: boolean }
       {editing && elements.length === 0 && (
         <div className="empty-hint">{activePageId === page.id ? 'Use + Foto ou + Texto' : 'Toque para editar esta página'}</div>
       )}
+      {!editing && elements.some((e) => news.includes(e.id)) && <div className="page-new-ribbon">novo</div>}
       {guides.map((g, i) =>
         g.axis === 'x' ? (
           <div key={i} className="guide guide-x" style={{ left: cq(g.value) }} />

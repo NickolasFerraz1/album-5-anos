@@ -33,6 +33,8 @@ export interface Backend {
   uploadPhoto(blob: Blob, ext: string): Promise<string>
   deletePhoto(path: string): Promise<void>
   photoUrls(paths: string[]): Promise<Record<string, string>>
+  /** marca a visita atual e devolve a data da visita anterior (null na primeira) */
+  touchLastSeen(): Promise<string | null>
 }
 
 /** Mesma regra do trigger SQL: retorna as páginas a criar para manter um par em branco no fim. */

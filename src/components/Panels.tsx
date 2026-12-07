@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { AlbumSettings } from '../lib/types'
-import { backend, useAlbum } from '../store'
+import { backend, summarize, useAlbum } from '../store'
 import { Heart, Icon } from './Icon'
 
 export function Login() {
@@ -198,6 +198,33 @@ export function Toasts() {
           {t.msg}
         </div>
       ))}
+    </div>
+  )
+}
+
+/** "Fulano adicionou 3 fotos desde a sua última visita" */
+export function NewsBanner() {
+  const news = useAlbum((s) => s.news)
+  const dismissed = useAlbum((s) => s.newsDismissed)
+  const elements = useAlbum((s) => s.elements)
+  const members = useAlbum((s) => s.members)
+  const welcome = useAlbum((s) => s.welcomeOpen)
+  const { dismissNews, goToNews } = useAlbum.getState()
+  const els = news.map((id) => elements[id]).filter(Boolean)
+  if (!els.length || dismissed || welcome) return null
+  const names = [...new Set(els.map((e) => members.find((m) => m.user_id === e.updated_by)?.display_name).filter(Boolean))]
+  return (
+    <div className="news-banner">
+      <Heart className="news-heart" />
+      <span>
+        <b>{names.join(' e ') || 'Alguém'}</b> adicionou {summarize(els)} desde a sua última visita
+      </span>
+      <button className="primary" onClick={goToNews}>
+        Ver
+      </button>
+      <button className="icon-btn" onClick={dismissNews} aria-label="Dispensar">
+        <Icon name="close" size={16} />
+      </button>
     </div>
   )
 }

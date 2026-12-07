@@ -1456,3 +1456,63 @@ label.check {
   opacity: 0.7;
   margin-top: 4px;
 }
+
+/* ---------- Novidades ---------- */
+.news-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 12px 6px;
+  padding: 8px 8px 8px 14px;
+  background: linear-gradient(90deg, #3a1520, #2a1a1d);
+  border: 1px solid #6b2a3a;
+  border-radius: 14px;
+  font-size: 0.92rem;
+  animation: slideDown 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  z-index: 25;
+}
+.news-banner span {
+  flex: 1;
+}
+.news-heart {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+@keyframes slideDown {
+  from {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+}
+.page-new-ribbon {
+  position: absolute;
+  top: 0;
+  right: 6cqw;
+  z-index: 70;
+  background: var(--accent);
+  color: #fff;
+  font-family: 'Caveat', cursive;
+  font-size: 4cqw;
+  padding: 1.2cqw 1.6cqw 3.4cqw;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  box-shadow: 0 0.4cqw 1cqw rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+.element.is-new::after {
+  content: '';
+  position: absolute;
+  inset: -1.2cqw;
+  border-radius: 1.5cqw;
+  box-shadow: 0 0 0 0.4cqw rgba(217, 179, 108, 0.8), 0 0 3cqw rgba(217, 179, 108, 0.6);
+  animation: newGlow 1.6s ease-in-out 3 both;
+  pointer-events: none;
+}
+@keyframes newGlow {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}

@@ -41,6 +41,9 @@ interface BaseElement {
   rotation: number
   z: number
   updated_at?: string
+  created_at?: string
+  /** quem criou o elemento */
+  updated_by?: string | null
 }
 
 export interface PhotoElement extends BaseElement {
