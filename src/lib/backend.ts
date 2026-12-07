@@ -35,6 +35,8 @@ export interface Backend {
   photoUrls(paths: string[]): Promise<Record<string, string>>
   /** marca a visita atual e devolve a data da visita anterior (null na primeira) */
   touchLastSeen(): Promise<string | null>
+  /** confere a senha atual e troca pela nova */
+  changePassword(current: string, next: string): Promise<void>
 }
 
 /** Mesma regra do trigger SQL: retorna as páginas a criar para manter um par em branco no fim. */
