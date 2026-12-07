@@ -88,7 +88,7 @@ export interface Member {
 
 export const DEFAULT_SETTINGS: AlbumSettings = {
   title: 'Nosso Álbum',
-  subtitle: 'Nickolas & você',
+  subtitle: 'Nickolas & Heloisa',
   startDate: '2021-12-11',
   pageColor: '#151515',
   inkColor: '#f4ede1',
@@ -96,7 +96,7 @@ export const DEFAULT_SETTINGS: AlbumSettings = {
   ribbonColor: '#c8102e',
   specialTitle: 'Juntos há',
   specialMessage: 'Cada página daqui é um pedacinho da nossa história. E ela ainda está só começando.',
-  welcomeTitle: 'Feliz 5 anos, meu amor ❤',
+  welcomeTitle: 'Feliz 5 anos, meu amor',
   welcomeMessage:
     'Fiz este álbum pra guardar as nossas memórias num lugar só nosso. Ele não tem fim: toda vez que a gente completar duas páginas, nasce uma nova. Vamos preencher juntos?',
 }

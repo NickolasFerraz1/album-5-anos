@@ -15,6 +15,7 @@ import type { AlbumElement, Page } from '../lib/types'
 import { SPECIAL, useAlbum } from '../store'
 import { PhotoView, TextView } from './ElementViews'
 import { SpecialPage } from './SpecialPage'
+import { Icon } from './Icon'
 
 const cq = (v: number) => `${v * 100}cqw`
 
@@ -242,10 +243,10 @@ function EditableElement({
       {selected && (
         <>
           <div className="handle handle-rotate" onPointerDown={begin('rotate')} title="Girar">
-            ⟳
+            <Icon name="rotateRight" size={16} />
           </div>
           <div className="handle handle-resize" onPointerDown={begin('resize')} title="Tamanho">
-            ⤡
+            <Icon name="resize" size={15} />
           </div>
         </>
       )}

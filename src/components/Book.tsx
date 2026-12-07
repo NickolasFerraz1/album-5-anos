@@ -4,6 +4,7 @@ import type { Page } from '../lib/types'
 import { SPECIAL, useAlbum } from '../store'
 import { Bow, Cover } from './Cover'
 import { PageView } from './PageView'
+import { Icon } from './Icon'
 
 type Anim = { kind: 'next' | 'prev' | 'open' | 'close'; to: number } | null
 type Item = Page | typeof SPECIAL
@@ -200,10 +201,10 @@ export function Book() {
           {(open || anim) && (
             <>
               <button className="nav nav-prev" disabled={!canPrev || !!anim} onClick={() => go('prev')} aria-label="Página anterior">
-                ←
+                <Icon name="arrowLeft" />
               </button>
               <button className="nav nav-next" disabled={!canNext || !!anim} onClick={() => go('next')} aria-label="Próxima página">
-                →
+                <Icon name="arrowRight" />
               </button>
             </>
           )}

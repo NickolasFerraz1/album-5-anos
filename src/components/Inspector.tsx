@@ -4,14 +4,15 @@ import { FONTS, INK_SWATCHES, inkFor, textFits } from '../lib/text'
 import type { Caption, PhotoElement, PhotoProps, Shape, TextElement, TextStyle } from '../lib/types'
 import { resizePhotoToFit, useAlbum } from '../store'
 import { captionArea } from './ElementViews'
+import { Icon } from './Icon'
 
 const SHAPES: { id: Shape; label: string; icon: string }[] = [
-  { id: 'rect', label: 'Foto', icon: '▭' },
-  { id: 'rounded', label: 'Arredondada', icon: '▢' },
-  { id: 'square', label: 'Quadrada', icon: '■' },
-  { id: 'circle', label: 'Círculo', icon: '●' },
-  { id: 'heart', label: 'Coração', icon: '♥' },
-  { id: 'polaroid', label: 'Polaroid', icon: '🖼' },
+  { id: 'rect', label: 'Foto', icon: 'shapeRect' },
+  { id: 'rounded', label: 'Arredondada', icon: 'shapeRounded' },
+  { id: 'square', label: 'Quadrada', icon: 'shapeSquare' },
+  { id: 'circle', label: 'Círculo', icon: 'shapeCircle' },
+  { id: 'heart', label: 'Coração', icon: 'shapeHeart' },
+  { id: 'polaroid', label: 'Polaroid', icon: 'shapePolaroid' },
 ]
 
 export function Inspector() {
@@ -78,7 +79,7 @@ function PhotoInspector({ el }: { el: PhotoElement }) {
         <div className="seg">
           {SHAPES.map((s) => (
             <button key={s.id} className={p.shape === s.id ? 'on' : ''} title={s.label} onClick={() => changeLayout({ ...p, shape: s.id })}>
-              <span>{s.icon}</span>
+              <Icon name={s.icon} size={22} />
               <small>{s.label}</small>
             </button>
           ))}
@@ -87,10 +88,10 @@ function PhotoInspector({ el }: { el: PhotoElement }) {
       <div className="field">
         <label>Direção</label>
         <div className="row">
-          <button onClick={() => rotate(el.rotation - 5)}>↺ 5°</button>
+          <button onClick={() => rotate(el.rotation - 5)} title="Girar 5° para a esquerda"><Icon name="rotateLeft" size={16} /> 5°</button>
           <button onClick={() => rotate(0)}>Reta</button>
           <button onClick={() => rotate(90)}>Vertical</button>
-          <button onClick={() => rotate(el.rotation + 5)}>↻ 5°</button>
+          <button onClick={() => rotate(el.rotation + 5)} title="Girar 5° para a direita"><Icon name="rotateRight" size={16} /> 5°</button>
           <span className="muted">{Math.round(el.rotation)}°</span>
         </div>
       </div>
@@ -150,7 +151,7 @@ function TextInspector({ el }: { el: TextElement }) {
 
   const update = (props: TextElement['props']) => {
     if (!textFits(props.text, props, el.w, el.h)) {
-      setWarn('Não cabe na caixa. Aumente a caixa (canto ⤡) ou diminua a fonte.')
+      setWarn('Não cabe na caixa. Aumente a caixa (alça do canto) ou diminua a fonte.')
       return bump()
     }
     setWarn(null)
@@ -166,7 +167,7 @@ function TextInspector({ el }: { el: TextElement }) {
         <label>Direção</label>
         <div className="row">
           <button onClick={() => st.commit(el.id, { rotation: 0 })}>Reta</button>
-          <span className="muted">{Math.round(el.rotation)}° (gire pelo ⟳)</span>
+          <span className="muted">{Math.round(el.rotation)}° (gire pela alça de cima)</span>
         </div>
       </div>
       {warn && <div className="warn">{warn}</div>}
@@ -205,7 +206,7 @@ function StyleControls({ style, onChange }: { style: TextStyle; onChange: (s: Pa
           </button>
           {(['left', 'center', 'right'] as const).map((a) => (
             <button key={a} className={style.align === a ? 'on' : ''} onClick={() => onChange({ align: a })}>
-              {a === 'left' ? '⯇' : a === 'center' ? '≡' : '⯈'}
+              <Icon name={a === 'left' ? 'alignLeft' : a === 'center' ? 'alignCenter' : 'alignRight'} size={16} />
             </button>
           ))}
         </div>
