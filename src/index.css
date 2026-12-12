@@ -1352,6 +1352,20 @@ label.check {
 .login-card p {
   margin: 0;
 }
+.login-show {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--muted, #aaa);
+  text-align: left;
+  cursor: pointer;
+}
+.login-show input {
+  accent-color: var(--accent);
+  width: auto;
+  margin: 0;
+}
 .login-heart {
   color: var(--accent);
   font-size: 2rem;

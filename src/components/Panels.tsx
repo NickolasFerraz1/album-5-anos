@@ -8,6 +8,7 @@ export function Login() {
   const login = useAlbum((s) => s.login)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPw, setShowPw] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -16,7 +17,7 @@ export function Login() {
     setErr(null)
     setLoading(true)
     try {
-      await login(email.trim(), password)
+      await login(email.trim().toLowerCase(), password)
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
     } finally {
@@ -34,15 +35,32 @@ export function Login() {
           <p className="muted">Modo demonstração: os dados ficam só neste navegador.</p>
         ) : (
           <>
-            <input type="email" autoComplete="email" placeholder="E-mail" value={email} onChange={(e) => setEmail(e.target.value)} required />
             <input
-              type="password"
+              type="email"
+              inputMode="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              placeholder="E-mail"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <input
+              type={showPw ? 'text' : 'password'}
               autoComplete="current-password"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               placeholder="Senha"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
+            <label className="login-show">
+              <input type="checkbox" checked={showPw} onChange={(e) => setShowPw(e.target.checked)} /> Mostrar senha
+            </label>
           </>
         )}
         {err && <div className="warn">{err}</div>}

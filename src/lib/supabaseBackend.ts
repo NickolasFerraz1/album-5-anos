@@ -31,7 +31,15 @@ export class SupabaseBackend implements Backend {
 
   async signIn(email: string, password: string) {
     const { error } = await this.sb.auth.signInWithPassword({ email, password })
-    if (error) throw new Error(error.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos' : error.message)
+    if (!error) return
+    const m = error.message.toLowerCase()
+    if (m.includes('invalid login credentials')) throw new Error('E-mail ou senha incorretos')
+    if (m.includes('rate limit') || m.includes('too many') || error.status === 429)
+      throw new Error('Muitas tentativas seguidas. Espere uns 5 minutos e tente de novo.')
+    if (m.includes('not confirmed')) throw new Error('Este e-mail ainda não foi confirmado no Supabase')
+    if (m.includes('fetch') || m.includes('network') || m.includes('load failed'))
+      throw new Error('Sem conexão com o servidor. Confira a internet e tente de novo.')
+    throw new Error(error.message)
   }
 
   async changePassword(current: string, next: string) {
